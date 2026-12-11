@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Audio Visualizer Studio</title>
-<meta name="claude:search" content="Audio-Spektrum-Visualizer im Browser: Song hineinziehen, Style, Farben und Glow mit Reglern einstellen und live zur Musik ansehen. Exportiert ein MP4-Video mit schwarzem oder grünem Hintergrund für Final Cut Pro und andere Schnittprogramme. Dunkles Studio-Layout mit großer Vorschau, ähnlich einem Music-Visualizer oder Audiogramm-Generator.">
+<meta name="claude:search" content="Audio-Spektrum-Visualizer im Browser: Song hineinziehen, Style (Balken, Spiegel, reaktive Linie, Kreis, Welle), Farben und Glow mit Reglern einstellen und live zur Musik ansehen. Exportiert ein MP4-Video mit schwarzem oder grünem Hintergrund für Final Cut Pro und andere Schnittprogramme. Dunkles Studio-Layout mit großer Vorschau, ähnlich einem Music-Visualizer oder Audiogramm-Generator.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap">
 <style>
@@ -39,13 +39,13 @@ body.dragging .drop{display:flex}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 aside{display:grid;gap:16px}
 section.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
-.seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
-.seg button{min-height:44px;border-radius:9px;border:1px solid var(--line);background:transparent;cursor:pointer;font-size:14px;font-weight:600}
+.seg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.seg button{min-height:44px;padding:0 2px;border-radius:9px;border:1px solid var(--line);background:transparent;cursor:pointer;font-size:13px;font-weight:600}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .row{display:grid;grid-template-columns:110px minmax(0,1fr) 44px;gap:10px;align-items:center;min-height:36px}
 .row label{font-size:14px;color:var(--mute)}
 .row output{font-size:13px;text-align:right;font-variant-numeric:tabular-nums;color:var(--mute)}
-.row.hide{display:none}
+.row.hide,.chk.hide{display:none}
 input[type=range]{accent-color:var(--acc);width:100%;height:28px}
 .colors{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
 .colors input[type=color]{width:44px;height:44px;border:1px solid var(--line);border-radius:10px;background:none;padding:3px;cursor:pointer}
@@ -107,7 +107,9 @@ select,.fld input[type=text]{min-height:44px;font-size:16px;background:var(--bg)
         <span id="sws" style="display:contents"></span>
       </div>
       <div id="sl-look"></div>
-      <label class="chk"><input type="checkbox" id="peaks"> Fallende Kappen (Balken)</label>
+      <label class="chk" id="k-peaks"><input type="checkbox" id="peaks"> Fallende Kappen</label>
+      <label class="chk" id="k-fill"><input type="checkbox" id="fill"> Fläche unter der Linie füllen</label>
+      <label class="chk" id="k-lmirror"><input type="checkbox" id="lmirror"> Linie spiegeln (oben und unten)</label>
     </section>
     <section class="card">
       <h2>Reaktion auf die Musik</h2>
@@ -172,9 +174,9 @@ select,.fld input[type=text]{min-height:44px;font-size:16px;background:var(--bg)
 {
 const $ = s => document.querySelector(s);
 const FPS = {"23.976":[24000,1001],"24":[24,1],"25":[25,1],"29.97":[30000,1001],"30":[30,1],"50":[50,1],"59.94":[60000,1001],"60":[60,1]};
-const STYLES = [["bars","Balken"],["mirror","Spiegel"],["circle","Kreis"],["wave","Welle"]];
+const STYLES = [["bars","Balken"],["mirror","Spiegel"],["line","Linie"],["circle","Kreis"],["wave","Welle"]];
 const PRESETS = [["#00e5ff","#ff2bd6"],["#ffd000","#ff3b3b"],["#7cffb2","#00b3ff"],["#ffffff","#ffffff"],["#ff8a00","#ffe600"],["#b388ff","#00e5ff"]];
-const DEF = {style:"bars",c1:"#00e5ff",c2:"#ff2bd6",bars:64,gap:.3,height:.35,ys:{bars:.85,mirror:.5,circle:.5,wave:.5},round:1,radius:.18,line:4,glow:1,peaks:true,sens:50,gamma:1.6,release:180,size:"1920x1080",fps:"25",bg:"#000000",withAudio:true};
+const DEF = {style:"bars",c1:"#00e5ff",c2:"#ff2bd6",bars:64,gap:.3,height:.35,ys:{bars:.85,mirror:.5,line:.75,circle:.5,wave:.5},fill:true,lmirror:false,round:1,radius:.18,line:4,glow:1,peaks:true,sens:50,gamma:1.6,release:180,size:"1920x1080",fps:"25",bg:"#000000",withAudio:true};
 let S = structuredClone(DEF);
 try { const s = JSON.parse(localStorage.getItem("fcpviz-v1") || "null"); if (s) S = {...S, ...s, ys:{...DEF.ys, ...(s.ys||{})}}; } catch(e) {}
 const persist = () => { try { localStorage.setItem("fcpviz-v1", JSON.stringify(S)); } catch(e) {} };
@@ -182,12 +184,12 @@ const persist = () => { try { localStorage.setItem("fcpviz-v1", JSON.stringify(S
 // Slider-Definitionen: [key, Label, min, max, step, sichtbar(style), Anzeige]
 const LOOK = [
   ["bars","Balken",8,128,1,st=>st!=="wave",v=>v],
-  ["gap","Abstand",0,.8,.01,st=>st!=="wave",v=>Math.round(v*100)+"%"],
+  ["gap","Abstand",0,.8,.01,st=>st!=="wave"&&st!=="line",v=>Math.round(v*100)+"%"],
   ["height","Höhe",.05,.6,.01,()=>true,v=>Math.round(v*100)+"%"],
   ["y","Position",.1,.95,.01,()=>true,v=>Math.round(v*100)+"%"],
   ["round","Rundung",0,1,.05,st=>st==="bars"||st==="mirror",v=>Math.round(v*100)+"%"],
   ["radius","Kreisgröße",.05,.4,.01,st=>st==="circle",v=>Math.round(v*100)+"%"],
-  ["line","Linie",1,16,.5,st=>st==="wave",v=>v+"px"],
+  ["line","Linie",1,16,.5,st=>st==="wave"||st==="line",v=>v+"px"],
   ["glow","Glow",0,2,.05,()=>true,v=>Math.round(v*100)+"%"],
 ];
 const REACT = [
@@ -215,7 +217,10 @@ function syncUI() {
     document.querySelector(`.row[data-k="${k}"]`).classList.toggle("hide", !vis(S.style));
   }
   for (const b of document.querySelectorAll("#styles button")) b.setAttribute("aria-pressed", b.dataset.s === S.style);
-  $("#c1").value = S.c1; $("#c2").value = S.c2; $("#peaks").checked = S.peaks;
+  $("#c1").value = S.c1; $("#c2").value = S.c2; $("#peaks").checked = S.peaks; $("#fill").checked = S.fill; $("#lmirror").checked = S.lmirror;
+  $("#k-peaks").classList.toggle("hide", S.style !== "bars");
+  $("#k-fill").classList.toggle("hide", S.style !== "line");
+  $("#k-lmirror").classList.toggle("hide", S.style !== "line");
   $("#size").value = S.size; $("#fps").value = S.fps; $("#bg").value = S.bg; $("#withAudio").checked = S.withAudio;
   sizePreview();
 }
@@ -229,6 +234,8 @@ buildSliders($("#sl-react"), REACT);
 $("#c1").addEventListener("input", e => { S.c1 = e.target.value; persist(); });
 $("#c2").addEventListener("input", e => { S.c2 = e.target.value; persist(); });
 $("#peaks").addEventListener("change", e => { S.peaks = e.target.checked; persist(); });
+$("#fill").addEventListener("change", e => { S.fill = e.target.checked; persist(); });
+$("#lmirror").addEventListener("change", e => { S.lmirror = e.target.checked; persist(); });
 $("#withAudio").addEventListener("change", e => { S.withAudio = e.target.checked; persist(); });
 $("#bg").addEventListener("change", e => { S.bg = e.target.value; persist(); });
 $("#size").addEventListener("change", e => { S.size = e.target.value; persist(); sizePreview(); });
@@ -437,6 +444,26 @@ function render(ctx, W, H, lv, pk, t, bg) {
       } else rr(x, y - h / 2, bw, h, r);
     }
     g.fill();
+  } else if (st === "line") {
+    const maxh = H * S.height * (S.lmirror ? .5 : 1), lw = S.line * H / 1080;
+    const P = [[x0, y]];
+    for (let i = 0; i < n; i++) P.push([x0 + span * (i + .5) / n, Math.max(lv[i] * maxh, 0)]);
+    P.push([x0 + span, y]);
+    for (let i = 1; i <= n; i++) P[i][1] = y - P[i][1];
+    const curve = (sign) => {
+      const Q = P.map(([x, yy]) => [x, y + (yy - y) * sign]);
+      g.moveTo(Q[0][0], Q[0][1]);
+      for (let i = 1; i < Q.length - 1; i++) g.quadraticCurveTo(Q[i][0], Q[i][1], (Q[i][0] + Q[i+1][0]) / 2, (Q[i][1] + Q[i+1][1]) / 2);
+      g.lineTo(Q[Q.length-1][0], Q[Q.length-1][1]);
+    };
+    const signs = S.lmirror ? [1, -1] : [1];
+    if (S.fill) {
+      g.globalAlpha = .28;
+      for (const sg of signs) { g.beginPath(); curve(sg); g.closePath(); g.fill(); }
+      g.globalAlpha = 1;
+    }
+    g.lineWidth = lw; g.lineJoin = g.lineCap = "round";
+    g.beginPath(); for (const sg of signs) curve(sg); g.stroke();
   } else if (st === "circle") {
     const m = n * 2, cx = W / 2, R = Math.min(W, H) * S.radius, maxl = Math.min(W, H) * S.height, th = 2 * Math.PI * R / m * (1 - S.gap);
     for (let i = 0; i < m; i++) {
