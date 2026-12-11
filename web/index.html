@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Audio Visualizer Studio</title>
+<meta name="claude:search" content="Audio-Spektrum-Visualizer im Browser: Song hineinziehen, Style, Farben und Glow mit Reglern einstellen und live zur Musik ansehen. Exportiert ein MP4-Video mit schwarzem oder grünem Hintergrund für Final Cut Pro und andere Schnittprogramme. Dunkles Studio-Layout mit großer Vorschau, ähnlich einem Music-Visualizer oder Audiogramm-Generator.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#111014;--panel:#1b1a20;--line:#2c2a33;--ink:#f3f1ee;--mute:#a7a3ad;--acc:#ff5a4e}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.05;margin:0}
+h1{font-size:clamp(26px,3.4vw,40px)}
+h2{font-size:20px;margin-bottom:12px}
+button,select,input{font:inherit;color:inherit}
+header{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;padding:18px max(3vw,16px)}
+header p{margin:4px 0 0;color:var(--mute);font-size:15px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;padding:0 max(3vw,16px) 24px;align-items:start}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+.stage{background:#000;border-radius:14px;overflow:hidden;display:flex;align-items:center;justify-content:center;position:relative}
+#pv{display:block;width:100%;height:auto;max-height:68vh;object-fit:contain}
+.drop{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(255,90,78,.18);border:3px dashed var(--acc);border-radius:14px;font-weight:600;font-size:20px}
+body.dragging .drop{display:flex}
+.msg{position:absolute;inset:auto 0 0 0;padding:10px 14px;background:rgba(0,0,0,.7);font-size:14px;display:none}
+.msg.on{display:block}
+.transport{display:flex;gap:12px;align-items:center;margin-top:12px}
+.transport input{flex:1}
+#time{font-variant-numeric:tabular-nums;color:var(--mute);font-size:14px;white-space:nowrap}
+.track{margin-top:8px;color:var(--mute);font-size:14px}
+.track b{color:var(--ink);font-weight:600}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-weight:600}
+.btn:hover{border-color:#4a4752}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#1a0a08}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+#play{width:48px;padding:0;flex:none}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+aside{display:grid;gap:16px}
+section.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+.seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.seg button{min-height:44px;border-radius:9px;border:1px solid var(--line);background:transparent;cursor:pointer;font-size:14px;font-weight:600}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.row{display:grid;grid-template-columns:110px minmax(0,1fr) 44px;gap:10px;align-items:center;min-height:36px}
+.row label{font-size:14px;color:var(--mute)}
+.row output{font-size:13px;text-align:right;font-variant-numeric:tabular-nums;color:var(--mute)}
+.row.hide{display:none}
+input[type=range]{accent-color:var(--acc);width:100%;height:28px}
+.colors{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.colors input[type=color]{width:44px;height:44px;border:1px solid var(--line);border-radius:10px;background:none;padding:3px;cursor:pointer}
+.sw{width:32px;height:32px;border-radius:50%;border:2px solid transparent;cursor:pointer;padding:0}
+.sw:hover{border-color:var(--ink)}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.fld{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+select,.fld input[type=text]{min-height:44px;font-size:16px;background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:0 10px;width:100%}
+.chk{display:flex;gap:10px;align-items:center;min-height:40px;font-size:15px}
+.chk input{width:20px;height:20px;accent-color:var(--acc)}
+.bar{height:8px;background:var(--bg);border-radius:4px;overflow:hidden;margin-top:12px;display:none}
+.bar i{display:block;height:100%;width:0;background:var(--acc)}
+#exst{font-size:14px;color:var(--mute);margin-top:8px;min-height:1.5em}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.howto{padding:24px max(3vw,16px) 40px;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:20px}
+.howto div{font-size:15px;color:var(--mute)}
+.howto strong{display:block;color:var(--ink);font-size:17px;margin-bottom:4px;font-family:"Space Grotesk",Inter,sans-serif}
+.note{font-size:13px;color:var(--mute)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Audio Visualizer Studio</h1>
+    <p>Song reinziehen, Look einstellen, als Video für Final Cut Pro exportieren.</p>
+  </div>
+  <label class="btn pri" for="file">Song wählen
+    <input id="file" type="file" accept="audio/*,video/*" hidden>
+  </label>
+</header>
+
+<main>
+  <div>
+    <div class="stage" id="stage">
+      <canvas id="pv" width="1280" height="720"></canvas>
+      <div class="drop">Song hier loslassen</div>
+      <div class="msg" id="msg"></div>
+    </div>
+    <div class="transport">
+      <button class="btn" id="play" aria-label="Abspielen">▶</button>
+      <input type="range" id="seek" min="0" max="1" step="0.01" value="0" aria-label="Position">
+      <span id="time">0:00 / 0:00</span>
+    </div>
+    <div class="track" id="track">Beispiel-Song (synthetisch erzeugt). Zieh deinen eigenen Song irgendwo auf die Seite.</div>
+    <audio id="au" preload="auto"></audio>
+  </div>
+
+  <aside>
+    <section class="card">
+      <h2>Style</h2>
+      <div class="seg" id="styles"></div>
+    </section>
+    <section class="card">
+      <h2>Farben</h2>
+      <div class="colors">
+        <input type="color" id="c1" aria-label="Farbe 1">
+        <input type="color" id="c2" aria-label="Farbe 2">
+        <span id="sws" style="display:contents"></span>
+      </div>
+      <div id="sl-look"></div>
+      <label class="chk"><input type="checkbox" id="peaks"> Fallende Kappen (Balken)</label>
+    </section>
+    <section class="card">
+      <h2>Reaktion auf die Musik</h2>
+      <div id="sl-react"></div>
+    </section>
+    <section class="card">
+      <h2>Export</h2>
+      <div class="grid2">
+        <label class="fld">Format
+          <select id="size">
+            <option value="1920x1080">1080p (16:9)</option>
+            <option value="3840x2160">4K (16:9)</option>
+            <option value="1280x720">720p (16:9)</option>
+            <option value="1080x1920">Hochformat 9:16</option>
+            <option value="1080x1080">Quadrat 1:1</option>
+          </select>
+        </label>
+        <label class="fld">Framerate
+          <select id="fps">
+            <option>23.976</option><option>24</option><option>25</option><option>29.97</option>
+            <option>30</option><option>50</option><option>59.94</option><option>60</option>
+          </select>
+        </label>
+        <label class="fld">Hintergrund
+          <select id="bg">
+            <option value="#000000">Schwarz</option>
+            <option value="#00ff00">Grün (Keyer)</option>
+          </select>
+        </label>
+        <label class="fld">Bereich
+          <select id="range">
+            <option value="all">Ganzer Song</option>
+            <option value="part">Ausschnitt</option>
+          </select>
+        </label>
+      </div>
+      <div class="grid2" id="part" style="margin-top:10px;display:none">
+        <label class="fld">Von (m:ss)<input type="text" id="from" value="0:00" inputmode="decimal"></label>
+        <label class="fld">Bis (m:ss)<input type="text" id="to" value="0:10" inputmode="decimal"></label>
+      </div>
+      <label class="chk"><input type="checkbox" id="withAudio"> Ton mit ins Video packen</label>
+      <div class="actions">
+        <button class="btn pri" id="exp">Video exportieren</button>
+        <button class="btn" id="cancel" hidden>Abbrechen</button>
+        <button class="btn pri" id="save" hidden>Video speichern</button>
+      </div>
+      <div class="bar" id="bar"><i></i></div>
+      <div id="exst"></div>
+      <p class="note">Framerate wie dein FCP-Projekt wählen. Der Export läuft im Browser, am besten in Chrome oder Safari auf dem Mac.</p>
+    </section>
+  </aside>
+</main>
+
+<section class="howto">
+  <div><strong>1. Importieren</strong>Das MP4 in Final Cut Pro importieren und als verbundenen Clip über deine Musik legen, genau am Anfang der Audiospur (oder am Anfang des Ausschnitts).</div>
+  <div><strong>2. Schwarz ausblenden</strong>Clip wählen → Video-Informationen → Compositing → Füllmethode <b>Negativ multiplizieren</b> (engl. Screen). Bei grünem Hintergrund stattdessen den Effekt <b>Keyer</b> drauflegen.</div>
+  <div><strong>3. Synchron halten</strong>Mit „Ton mit ins Video packen“ kannst du beide Clips markieren und „Clips synchronisieren“ nutzen. Danach den doppelten Ton stummschalten.</div>
+</section>
+
+<script src="https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.1/build/mp4-muxer.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const FPS = {"23.976":[24000,1001],"24":[24,1],"25":[25,1],"29.97":[30000,1001],"30":[30,1],"50":[50,1],"59.94":[60000,1001],"60":[60,1]};
+const STYLES = [["bars","Balken"],["mirror","Spiegel"],["circle","Kreis"],["wave","Welle"]];
+const PRESETS = [["#00e5ff","#ff2bd6"],["#ffd000","#ff3b3b"],["#7cffb2","#00b3ff"],["#ffffff","#ffffff"],["#ff8a00","#ffe600"],["#b388ff","#00e5ff"]];
+const DEF = {style:"bars",c1:"#00e5ff",c2:"#ff2bd6",bars:64,gap:.3,height:.35,ys:{bars:.85,mirror:.5,circle:.5,wave:.5},round:1,radius:.18,line:4,glow:1,peaks:true,sens:50,gamma:1.6,release:180,size:"1920x1080",fps:"25",bg:"#000000",withAudio:true};
+let S = structuredClone(DEF);
+try { const s = JSON.parse(localStorage.getItem("fcpviz-v1") || "null"); if (s) S = {...S, ...s, ys:{...DEF.ys, ...(s.ys||{})}}; } catch(e) {}
+const persist = () => { try { localStorage.setItem("fcpviz-v1", JSON.stringify(S)); } catch(e) {} };
+
+// Slider-Definitionen: [key, Label, min, max, step, sichtbar(style), Anzeige]
+const LOOK = [
+  ["bars","Balken",8,128,1,st=>st!=="wave",v=>v],
+  ["gap","Abstand",0,.8,.01,st=>st!=="wave",v=>Math.round(v*100)+"%"],
+  ["height","Höhe",.05,.6,.01,()=>true,v=>Math.round(v*100)+"%"],
+  ["y","Position",.1,.95,.01,()=>true,v=>Math.round(v*100)+"%"],
+  ["round","Rundung",0,1,.05,st=>st==="bars"||st==="mirror",v=>Math.round(v*100)+"%"],
+  ["radius","Kreisgröße",.05,.4,.01,st=>st==="circle",v=>Math.round(v*100)+"%"],
+  ["line","Linie",1,16,.5,st=>st==="wave",v=>v+"px"],
+  ["glow","Glow",0,2,.05,()=>true,v=>Math.round(v*100)+"%"],
+];
+const REACT = [
+  ["sens","Empfindlich",10,80,1,()=>true,v=>v],
+  ["gamma","Kontrast",.6,3,.05,()=>true,v=>(+v).toFixed(1)],
+  ["release","Nachklingen",40,600,10,()=>true,v=>v+"ms"],
+];
+const getV = k => k === "y" ? S.ys[S.style] : S[k];
+const setV = (k, v) => { if (k === "y") S.ys[S.style] = v; else S[k] = v; };
+
+function buildSliders(el, defs) {
+  el.innerHTML = defs.map(([k,l,mi,ma,st]) =>
+    `<div class="row" data-k="${k}"><label for="r-${k}">${l}</label><input type="range" id="r-${k}" min="${mi}" max="${ma}" step="${st}"><output id="o-${k}"></output></div>`).join("");
+  for (const [k,,,,,,fmt] of defs) {
+    const r = $("#r-" + k);
+    r.addEventListener("input", () => {
+      setV(k, +r.value); $("#o-" + k).textContent = fmt(+r.value); persist();
+      if (k === "bars") scheduleAnalyze(); else if (defs === REACT) scheduleLevels();
+    });
+  }
+}
+function syncUI() {
+  for (const [k,,,,,vis,fmt] of [...LOOK, ...REACT]) {
+    $("#r-" + k).value = getV(k); $("#o-" + k).textContent = fmt(getV(k));
+    document.querySelector(`.row[data-k="${k}"]`).classList.toggle("hide", !vis(S.style));
+  }
+  for (const b of document.querySelectorAll("#styles button")) b.setAttribute("aria-pressed", b.dataset.s === S.style);
+  $("#c1").value = S.c1; $("#c2").value = S.c2; $("#peaks").checked = S.peaks;
+  $("#size").value = S.size; $("#fps").value = S.fps; $("#bg").value = S.bg; $("#withAudio").checked = S.withAudio;
+  sizePreview();
+}
+
+$("#styles").innerHTML = STYLES.map(([k,l]) => `<button data-s="${k}">${l}</button>`).join("");
+$("#styles").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; S.style = b.dataset.s; persist(); syncUI(); });
+$("#sws").innerHTML = PRESETS.map(([a,b],i) => `<button class="sw" data-i="${i}" aria-label="Farbvorlage ${i+1}" style="background:linear-gradient(135deg,${a} 50%,${b} 50%)"></button>`).join("");
+$("#sws").addEventListener("click", e => { const b = e.target.closest(".sw"); if (!b) return; [S.c1,S.c2] = PRESETS[+b.dataset.i]; persist(); syncUI(); });
+buildSliders($("#sl-look"), LOOK);
+buildSliders($("#sl-react"), REACT);
+$("#c1").addEventListener("input", e => { S.c1 = e.target.value; persist(); });
+$("#c2").addEventListener("input", e => { S.c2 = e.target.value; persist(); });
+$("#peaks").addEventListener("change", e => { S.peaks = e.target.checked; persist(); });
+$("#withAudio").addEventListener("change", e => { S.withAudio = e.target.checked; persist(); });
+$("#bg").addEventListener("change", e => { S.bg = e.target.value; persist(); });
+$("#size").addEventListener("change", e => { S.size = e.target.value; persist(); sizePreview(); });
+$("#fps").addEventListener("change", e => { S.fps = e.target.value; persist(); scheduleAnalyze(); });
+$("#range").addEventListener("change", e => { $("#part").style.display = e.target.value === "part" ? "grid" : "none"; });
+
+// ---------------------------------------------------------------- Audio
+const SR = 44100;
+const au = $("#au");
+let T = null;        // {name, buffer, mono, gain}
+let A = null;        // Analyse {N, B, fps, db, ref}
+let L = null;        // Pegel {lv, pk}
+
+function showMsg(t) { const m = $("#msg"); m.textContent = t || ""; m.classList.toggle("on", !!t); }
+
+function wavBlob(buf) {
+  const ch = buf.numberOfChannels, n = buf.length, data = new DataView(new ArrayBuffer(44 + n * ch * 2));
+  const w = (o, s) => { for (let i = 0; i < s.length; i++) data.setUint8(o + i, s.charCodeAt(i)); };
+  w(0,"RIFF"); data.setUint32(4, 36 + n*ch*2, true); w(8,"WAVEfmt "); data.setUint32(16,16,true); data.setUint16(20,1,true);
+  data.setUint16(22,ch,true); data.setUint32(24,buf.sampleRate,true); data.setUint32(28,buf.sampleRate*ch*2,true);
+  data.setUint16(32,ch*2,true); data.setUint16(34,16,true); w(36,"data"); data.setUint32(40,n*ch*2,true);
+  const chs = [...Array(ch)].map((_, c) => buf.getChannelData(c));
+  let o = 44;
+  for (let i = 0; i < n; i++) for (let c = 0; c < ch; c++) { const v = Math.max(-1, Math.min(1, chs[c][i])); data.setInt16(o, v * 32767, true); o += 2; }
+  return new Blob([data.buffer], {type: "audio/wav"});
+}
+
+function demoBuffer() {
+  const dur = 16, n = dur * SR, L0 = new Float32Array(n);
+  const roots = [55, 43.65, 65.41, 49];
+  const chords = [[220,261.6,329.6],[174.6,220,261.6],[261.6,329.6,392],[196,246.9,293.7]];
+  const arp = [659.3,783.99,987.8,783.99,1318.5,987.8,783.99,659.3];
+  let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647) * 2 - 1;
+  for (let i = 0; i < n; i++) {
+    const t = i / SR, b = t % .5, bar = Math.floor(t / 2) % 4;
+    let v = Math.sin(2*Math.PI*(45*b + 5*(1 - Math.exp(-30*b)))) * Math.exp(-7*b) * .9;
+    const e8 = t % .25;
+    v += Math.tanh(3*Math.sin(2*Math.PI*roots[bar]*t)) * Math.exp(-4*e8) * .22;
+    for (const f of chords[bar]) v += Math.sin(2*Math.PI*f*t) * .045 * (.6 + .4*Math.sin(2*Math.PI*.25*t));
+    const s = (t + .5) % 1;
+    v += (rnd() * .32 + Math.sin(2*Math.PI*190*t) * .2) * Math.exp(-s*18);
+    v += rnd() * .16 * Math.exp(-((t + .25) % .5) * 60) + rnd() * .05 * Math.exp(-(t % .125) * 80);
+    if (t > 8) { const k = Math.floor(t * 8) % 8, e = (t * 8) % 1; v += Math.sign(Math.sin(2*Math.PI*arp[k]*t)) * .05 * Math.exp(-e*3); }
+    L0[i] = v;
+  }
+  let pk = 0; for (const v of L0) pk = Math.max(pk, Math.abs(v));
+  for (let i = 0; i < n; i++) L0[i] *= .8 / pk;
+  const buf = new AudioBuffer({length: n, sampleRate: SR, numberOfChannels: 2});
+  buf.copyToChannel(L0, 0); buf.copyToChannel(L0, 1);
+  return buf;
+}
+
+function setTrack(name, buffer, srcBlob) {
+  const n = buffer.length, mono = new Float32Array(n), ch = buffer.numberOfChannels;
+  for (let c = 0; c < ch; c++) { const d = buffer.getChannelData(c); for (let i = 0; i < n; i++) mono[i] += d[i] / ch; }
+  const abs = new Float32Array(Math.min(n, 200000));
+  const st = n / abs.length; for (let i = 0; i < abs.length; i++) abs[i] = Math.abs(mono[Math.floor(i * st)]);
+  abs.sort();
+  T = {name, buffer, mono, gain: 1 / Math.max(abs[Math.floor(abs.length * .999)] || 0, 1e-4)};
+  if (au.src) URL.revokeObjectURL(au.src);
+  au.src = URL.createObjectURL(srcBlob);
+  $("#seek").max = buffer.duration;
+  $("#seek").value = 0;
+  $("#to").value = fmtT(Math.min(buffer.duration, 10));
+  scheduleAnalyze();
+}
+
+async function loadFile(f) {
+  if (!f) return;
+  au.pause();
+  showMsg("Lade " + f.name + " …");
+  try {
+    const ab = await f.arrayBuffer();
+    const buf = await new OfflineAudioContext(2, 1, SR).decodeAudioData(ab);
+    const t = $("#track"); t.textContent = ""; const b = document.createElement("b"); b.textContent = f.name;
+    t.append(b, document.createTextNode(` · ${fmtT(buf.duration)}`));
+    setTrack(f.name, buf, f);
+  } catch (e) {
+    showMsg("Diese Datei konnte nicht gelesen werden. Versuch WAV, MP3, M4A oder AIFF.");
+  }
+}
+$("#file").addEventListener("change", e => loadFile(e.target.files[0]));
+let dragN = 0;
+addEventListener("dragenter", e => { e.preventDefault(); dragN++; document.body.classList.add("dragging"); });
+addEventListener("dragleave", () => { if (--dragN <= 0) { dragN = 0; document.body.classList.remove("dragging"); } });
+addEventListener("dragover", e => e.preventDefault());
+addEventListener("drop", e => { e.preventDefault(); dragN = 0; document.body.classList.remove("dragging"); loadFile(e.dataTransfer.files[0]); });
+
+// ---------------------------------------------------------------- Analyse
+const FFT_N = 4096;
+const fftTables = (() => {
+  const n = FFT_N, rev = new Uint32Array(n), bits = Math.log2(n);
+  for (let i = 0; i < n; i++) { let r = 0; for (let b = 0; b < bits; b++) r |= ((i >> b) & 1) << (bits - 1 - b); rev[i] = r; }
+  const cos = new Float32Array(n / 2), sin = new Float32Array(n / 2);
+  for (let i = 0; i < n / 2; i++) { cos[i] = Math.cos(2 * Math.PI * i / n); sin[i] = -Math.sin(2 * Math.PI * i / n); }
+  const win = new Float32Array(n); for (let i = 0; i < n; i++) win[i] = .5 - .5 * Math.cos(2 * Math.PI * i / (n - 1));
+  return {rev, cos, sin, win};
+})();
+const re = new Float32Array(FFT_N), im = new Float32Array(FFT_N);
+function fftPower(src, center, out) {
+  const {rev, cos, sin, win} = fftTables, n = FFT_N, h = n / 2;
+  for (let i = 0; i < n; i++) { const j = center - h + i; re[rev[i]] = (j >= 0 && j < src.length ? src[j] : 0) * win[i]; im[rev[i]] = 0; }
+  for (let size = 2; size <= n; size <<= 1) {
+    const half = size >> 1, step = n / size;
+    for (let s = 0; s < n; s += size) for (let k = 0; k < half; k++) {
+      const a = s + k, b = a + half, c = cos[k * step], d = sin[k * step];
+      const tr = re[b] * c - im[b] * d, ti = re[b] * d + im[b] * c;
+      re[b] = re[a] - tr; im[b] = im[a] - ti; re[a] += tr; im[a] += ti;
+    }
+  }
+  for (let i = 0; i <= h; i++) out[i] = re[i] * re[i] + im[i] * im[i];
+}
+function bandWeights(B) {
+  const df = SR / FFT_N, edges = [], W = [];
+  for (let i = 0; i <= B; i++) edges.push(35 * Math.pow(16000 / 35, i / B));
+  for (let b = 0; b < B; b++) {
+    const lo = edges[b], hi = edges[b + 1], k0 = Math.ceil(lo / df), k1 = Math.ceil(hi / df) - 1, w = [];
+    if (k1 >= k0) for (let k = k0; k <= k1; k++) w.push([k, 1 / (k1 - k0 + 1)]);
+    else { const p = Math.sqrt(lo * hi) / df, k = Math.floor(p), f = p - k; w.push([k, 1 - f], [k + 1, f]); }
+    W.push({w, tilt: 3 * Math.log2(Math.sqrt(lo * hi) / 1000)});
+  }
+  return W;
+}
+
+let anaToken = 0, levelsQueued = false;
+function scheduleAnalyze() { const tok = ++anaToken; setTimeout(() => { if (tok === anaToken) analyze(tok); }, 120); }
+function scheduleLevels() { if (levelsQueued) return; levelsQueued = true; requestAnimationFrame(() => { levelsQueued = false; computeLevels(); }); }
+
+async function analyze(tok) {
+  if (!T) return;
+  const [num, den] = FPS[S.fps], fps = num / den, B = S.bars;
+  const N = Math.max(1, Math.ceil(T.buffer.duration * fps));
+  const db = new Float32Array(N * B), pw = new Float32Array(FFT_N / 2 + 1), W = bandWeights(B);
+  let t0 = performance.now();
+  for (let i = 0; i < N; i++) {
+    fftPower(T.mono, Math.round(i / fps * SR), pw);
+    for (let b = 0; b < B; b++) { let s = 0; for (const [k, w] of W[b].w) s += pw[k] * w; db[i * B + b] = 10 * Math.log10(s + 1e-12) + W[b].tilt; }
+    if (performance.now() - t0 > 30) {
+      showMsg(`Analysiere Musik … ${Math.round(i / N * 100)}%`);
+      await new Promise(r => setTimeout(r, 0)); t0 = performance.now();
+      if (tok !== anaToken) return;
+    }
+  }
+  const smp = new Float32Array(Math.min(db.length, 200000)), st = db.length / smp.length;
+  for (let i = 0; i < smp.length; i++) smp[i] = db[Math.floor(i * st)];
+  smp.sort();
+  A = {N, B, fps, db, ref: smp[Math.floor(smp.length * .995)]};
+  showMsg("");
+  computeLevels();
+}
+
+function computeLevels() {
+  if (!A) return;
+  const {N, B, fps, db, ref} = A, range = 100 - S.sens, g = S.gamma;
+  const lv = new Float32Array(N * B), pk = new Float32Array(N * B), lin = new Float32Array(B), sm = new Float32Array(B);
+  const kUp = 1 - Math.exp(-1000 / (fps * 20)), kDn = 1 - Math.exp(-1000 / (fps * S.release));
+  const fall = 1 / (fps * 1.2), holdN = Math.round(.25 * fps);
+  const cur = new Float32Array(B), p = new Float32Array(B), hold = new Int32Array(B);
+  for (let i = 0; i < N; i++) {
+    for (let b = 0; b < B; b++) lin[b] = Math.pow(Math.min(1, Math.max(0, (db[i*B+b] - (ref - range)) / range)), g);
+    for (let b = 0; b < B; b++) sm[b] = .25 * lin[Math.max(b-1, 0)] + .5 * lin[b] + .25 * lin[Math.min(b+1, B-1)];
+    for (let b = 0; b < B; b++) {
+      const x = sm[b];
+      cur[b] += (x - cur[b]) * (x > cur[b] ? kUp : kDn);
+      if (cur[b] >= p[b]) { p[b] = cur[b]; hold[b] = holdN; }
+      else if (hold[b] > 0) hold[b]--;
+      else p[b] = Math.max(p[b] - fall, cur[b]);
+      lv[i*B+b] = cur[b]; pk[i*B+b] = p[b];
+    }
+  }
+  L = {lv, pk, B, N, fps};
+}
+
+// ---------------------------------------------------------------- Zeichnen
+const offs = new Map();
+function off(W, H) {
+  const k = W + "x" + H;
+  if (!offs.has(k)) { if (offs.size > 3) offs.clear(); const c = document.createElement("canvas"); c.width = W; c.height = H; offs.set(k, c); }
+  return offs.get(k);
+}
+const filterOK = typeof document.createElement("canvas").getContext("2d").filter === "string";
+
+function render(ctx, W, H, lv, pk, t, bg) {
+  const oc = off(W, H), g = oc.getContext("2d");
+  g.clearRect(0, 0, W, H);
+  const st = S.style, n = lv.length, y = S.ys[st] * H, span = W * .8, x0 = (W - span) / 2;
+  let grad;
+  if (st === "circle" && g.createConicGradient) {
+    grad = g.createConicGradient(-Math.PI / 2, W / 2, y);
+    grad.addColorStop(0, S.c1); grad.addColorStop(.5, S.c2); grad.addColorStop(1, S.c1);
+  } else {
+    grad = g.createLinearGradient(x0, 0, x0 + span, 0);
+    grad.addColorStop(0, S.c1); grad.addColorStop(1, S.c2);
+  }
+  g.fillStyle = grad; g.strokeStyle = grad;
+  const rr = (x, yy, w, h, r) => g.roundRect ? g.roundRect(x, yy, w, h, Math.max(0, r)) : g.rect(x, yy, w, h);
+  const minh = Math.max(H * .003, 1);
+  g.beginPath();
+  if (st === "bars" || st === "mirror") {
+    const slot = span / n, bw = Math.max(slot * (1 - S.gap), 1), maxh = H * S.height;
+    for (let i = 0; i < n; i++) {
+      const x = x0 + i * slot + (slot - bw) / 2, h = Math.max(lv[i] * maxh, minh), r = Math.min(bw / 2 * S.round, h / 2);
+      if (st === "bars") {
+        rr(x, y - h, bw, h, r);
+        if (S.peaks) { const ph = Math.max(bw * .35, minh), py = y - Math.max(pk[i] * maxh, minh) - ph * 1.6; rr(x, py - ph, bw, ph, Math.min(bw, ph) / 2 * S.round); }
+      } else rr(x, y - h / 2, bw, h, r);
+    }
+    g.fill();
+  } else if (st === "circle") {
+    const m = n * 2, cx = W / 2, R = Math.min(W, H) * S.radius, maxl = Math.min(W, H) * S.height, th = 2 * Math.PI * R / m * (1 - S.gap);
+    for (let i = 0; i < m; i++) {
+      const v = lv[i < n ? i : m - 1 - i], a = -Math.PI / 2 + (i + .5) / m * 2 * Math.PI;
+      const ux = Math.cos(a), uy = Math.sin(a), vx = -uy * th / 2, vy = ux * th / 2, r0 = R, r1 = R + Math.max(v * maxl, minh);
+      g.moveTo(cx + ux*r0 + vx, y + uy*r0 + vy); g.lineTo(cx + ux*r1 + vx, y + uy*r1 + vy);
+      g.lineTo(cx + ux*r1 - vx, y + uy*r1 - vy); g.lineTo(cx + ux*r0 - vx, y + uy*r0 - vy); g.closePath();
+    }
+    g.fill();
+  } else {
+    const pts = 400, win = Math.round(SR * .04), c = Math.round(t * SR) - win / 2, amp = H * S.height / 2;
+    for (let j = 0; j < pts; j++) {
+      const k = c + Math.round(j / (pts - 1) * (win - 1)), s = T && k >= 0 && k < T.mono.length ? T.mono[k] * T.gain : 0;
+      const taper = Math.sqrt(Math.sin(Math.PI * j / (pts - 1)));
+      const yy = y - Math.max(-1, Math.min(1, s)) * taper * amp, x = x0 + span * j / (pts - 1);
+      j ? g.lineTo(x, yy) : g.moveTo(x, yy);
+    }
+    g.lineWidth = S.line * H / 1080; g.lineJoin = g.lineCap = "round"; g.stroke();
+  }
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+  if (S.glow > 0) {
+    if (filterOK) {
+      ctx.filter = `blur(${(H / 60).toFixed(1)}px)`;
+      ctx.globalAlpha = Math.min(S.glow, 1); ctx.drawImage(oc, 0, 0);
+      if (S.glow > 1) { ctx.globalAlpha = S.glow - 1; ctx.drawImage(oc, 0, 0); }
+      ctx.filter = "none"; ctx.globalAlpha = 1;
+    } else {
+      ctx.shadowBlur = H / 40 * S.glow; ctx.shadowColor = S.c1; ctx.drawImage(oc, 0, 0); ctx.shadowBlur = 0; ctx.shadowColor = "transparent";
+    }
+  }
+  ctx.drawImage(oc, 0, 0);
+}
+
+function frameLevels(f, outLv, outPk) {
+  const {B, N, lv, pk} = L, i = Math.min(Math.floor(f), N - 1), j = Math.min(i + 1, N - 1), fr = Math.min(Math.max(f - i, 0), 1);
+  for (let b = 0; b < B; b++) { outLv[b] = lv[i*B+b] * (1 - fr) + lv[j*B+b] * fr; outPk[b] = pk[i*B+b] * (1 - fr) + pk[j*B+b] * fr; }
+}
+
+// ---------------------------------------------------------------- Vorschau
+const pv = $("#pv"), pctx = pv.getContext("2d");
+function sizePreview() {
+  const [w, h] = S.size.split("x").map(Number), box = $("#stage").clientWidth || 800;
+  const scale = Math.min(1, Math.min(1600, box * (devicePixelRatio || 1)) / w);
+  pv.width = Math.round(w * scale); pv.height = Math.round(h * scale);
+}
+const ro = new ResizeObserver(sizePreview); ro.observe($("#stage"));
+const fmtT = s => { s = Math.max(0, s || 0); return Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0"); };
+const parseT = v => { const p = String(v).trim().split(":").map(Number); return p.length > 1 ? p[0] * 60 + p[1] : p[0]; };
+let lvBuf = new Float32Array(128), pkBuf = new Float32Array(128), seeking = false;
+function loop() {
+  const t = au.currentTime || 0;
+  if (L && T) {
+    if (lvBuf.length !== L.B) { lvBuf = new Float32Array(L.B); pkBuf = new Float32Array(L.B); }
+    frameLevels(t * L.fps, lvBuf, pkBuf);
+    render(pctx, pv.width, pv.height, lvBuf, pkBuf, t, S.bg);
+  }
+  if (!seeking) $("#seek").value = t;
+  $("#time").textContent = `${fmtT(t)} / ${fmtT(T ? T.buffer.duration : 0)}`;
+  requestAnimationFrame(loop);
+}
+$("#play").addEventListener("click", async () => {
+  if (au.paused) { try { await au.play(); } catch (e) { showMsg("Abspielen wurde vom Browser blockiert. Bitte nochmal klicken."); } }
+  else au.pause();
+});
+au.addEventListener("play", () => { $("#play").textContent = "❚❚"; $("#play").setAttribute("aria-label", "Pause"); });
+au.addEventListener("pause", () => { $("#play").textContent = "▶"; $("#play").setAttribute("aria-label", "Abspielen"); });
+$("#seek").addEventListener("input", e => { seeking = true; au.currentTime = +e.target.value; });
+$("#seek").addEventListener("change", () => { seeking = false; });
+addEventListener("keydown", e => { if (e.code === "Space" && !/INPUT|SELECT|BUTTON|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); $("#play").click(); } });
+
+// ---------------------------------------------------------------- Export
+let cancelled = false, lastBlob = null, lastName = "";
+const downloadsP = (async () => { try { return window.claude?.use ? await window.claude.use("downloads") : null; } catch (e) { return null; } })();
+const exst = t => { $("#exst").textContent = t; };
+const progress = p => { $("#bar").style.display = p == null ? "none" : "block"; $("#bar i").style.width = ((p || 0) * 100).toFixed(1) + "%"; };
+
+async function pickVideoCodec(W, H, fps, bitrate) {
+  for (const codec of ["avc1.640033", "avc1.4d0033", "avc1.640028", "avc1.42003e", "avc1.42001f"]) {
+    try { const r = await VideoEncoder.isConfigSupported({codec, width: W, height: H, bitrate, framerate: fps}); if (r.supported) return codec; } catch (e) {}
+  }
+  return null;
+}
+
+async function doExport() {
+  if (!T || !L) return;
+  if (!("VideoEncoder" in window) || !window.Mp4Muxer) { exst("Dieser Browser kann hier keine Videos erzeugen. Öffne die Seite in einem aktuellen Chrome oder Safari."); return; }
+  au.pause();
+  const [W, H] = S.size.split("x").map(Number), [num, den] = FPS[S.fps], fps = num / den;
+  const dur = T.buffer.duration;
+  let t0 = 0, t1 = dur;
+  if ($("#range").value === "part") { t0 = Math.max(0, parseT($("#from").value) || 0); t1 = Math.min(dur, parseT($("#to").value) || dur); }
+  if (!(t1 > t0)) { exst("Der Ausschnitt ist leer. Prüfe „Von“ und „Bis“."); return; }
+  const f0 = Math.round(t0 * fps), f1 = Math.min(L.N, Math.round(t1 * fps)), nF = f1 - f0;
+  const bitrate = Math.round(W * H * fps * 0.25);
+  const codec = await pickVideoCodec(W, H, fps, bitrate);
+  if (!codec) { exst("Dein Browser kann kein H.264 erzeugen. Bitte einen aktuellen Chrome oder Safari verwenden."); return; }
+
+  const ch = T.buffer.numberOfChannels > 1 ? 2 : 1;
+  let audioOK = false;
+  if (S.withAudio && "AudioEncoder" in window) {
+    try { audioOK = (await AudioEncoder.isConfigSupported({codec: "mp4a.40.2", sampleRate: SR, numberOfChannels: ch, bitrate: 192000})).supported; } catch (e) {}
+  }
+
+  cancelled = false; lastBlob = null;
+  $("#exp").disabled = true; $("#cancel").hidden = false; $("#save").hidden = true;
+  progress(0); exst("Exportiere …");
+  let err = null;
+  const muxer = new Mp4Muxer.Muxer({
+    target: new Mp4Muxer.ArrayBufferTarget(),
+    video: {codec: "avc", width: W, height: H},
+    audio: audioOK ? {codec: "aac", numberOfChannels: ch, sampleRate: SR} : undefined,
+    fastStart: "in-memory", firstTimestampBehavior: "offset",
+  });
+  try {
+    if (audioOK) {
+      const ae = new AudioEncoder({output: (c, m) => muxer.addAudioChunk(c, m), error: e => err = e});
+      ae.configure({codec: "mp4a.40.2", sampleRate: SR, numberOfChannels: ch, bitrate: 192000});
+      const s0 = Math.round(f0 / fps * SR), s1 = Math.min(T.buffer.length, Math.round(f1 / fps * SR)), CH = 4096;
+      const src = [...Array(ch)].map((_, c) => T.buffer.getChannelData(c));
+      for (let s = s0; s < s1; s += CH) {
+        const n = Math.min(CH, s1 - s), data = new Float32Array(n * ch);
+        for (let c = 0; c < ch; c++) data.set(src[c].subarray(s, s + n), c * n);
+        const ad = new AudioData({format: "f32-planar", sampleRate: SR, numberOfFrames: n, numberOfChannels: ch, timestamp: Math.round((s - s0) / SR * 1e6), data});
+        ae.encode(ad); ad.close();
+        if (ae.encodeQueueSize > 20) await new Promise(r => setTimeout(r, 0));
+      }
+      await ae.flush(); ae.close();
+    }
+    const ve = new VideoEncoder({output: (c, m) => muxer.addVideoChunk(c, m), error: e => err = e});
+    ve.configure({codec, width: W, height: H, bitrate, framerate: fps, latencyMode: "quality", avc: {format: "avc"}});
+    const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+    const cx = cv.getContext("2d");
+    const lvB = new Float32Array(L.B), pkB = new Float32Array(L.B), gop = Math.round(fps * 2);
+    const start = performance.now(); let lastUI = 0;
+    for (let i = f0; i < f1; i++) {
+      if (cancelled || err) break;
+      frameLevels(i, lvB, pkB);
+      render(cx, W, H, lvB, pkB, i / fps, S.bg);
+      const k = i - f0;
+      const vf = new VideoFrame(cv, {timestamp: Math.round(k * 1e6 / fps), duration: Math.round(1e6 / fps)});
+      ve.encode(vf, {keyFrame: k % gop === 0}); vf.close();
+      while (ve.encodeQueueSize > 6) await new Promise(r => setTimeout(r, 1));
+      const now = performance.now();
+      if (now - lastUI > 150) {
+        lastUI = now; const sp = (k + 1) / ((now - start) / 1000);
+        progress((k + 1) / nF); exst(`Frame ${k + 1} von ${nF} · noch etwa ${fmtT((nF - k - 1) / sp)}`);
+        await new Promise(r => setTimeout(r, 0));
+      }
+    }
+    if (!cancelled && !err) await ve.flush();
+    ve.close();
+    if (err) throw err;
+    if (cancelled) { exst("Export abgebrochen."); progress(null); return; }
+    muxer.finalize();
+    lastBlob = new Blob([muxer.target.buffer], {type: "video/mp4"});
+    lastName = `${(T.name || "visualizer").replace(/\.[^.]+$/, "")}_${S.style}_${S.size}_${S.fps}fps.mp4`;
+    progress(1);
+    const mb = (lastBlob.size / 1048576).toFixed(1);
+    exst(`Fertig: ${mb} MB${S.withAudio && !audioOK ? " (ohne Ton: dein Browser kann hier kein AAC erzeugen)" : ""}.`);
+    $("#save").hidden = false;
+  } catch (e) {
+    exst("Export fehlgeschlagen: " + (e && e.message ? e.message : e));
+    progress(null);
+  } finally {
+    $("#exp").disabled = false; $("#cancel").hidden = true;
+  }
+}
+$("#exp").addEventListener("click", doExport);
+$("#cancel").addEventListener("click", () => { cancelled = true; });
+$("#save").addEventListener("click", async () => {
+  if (!lastBlob) return;
+  const dl = await downloadsP;
+  if (!dl) { exst("Speichern geht in dieser Ansicht nicht. Öffne die Seite in claude.ai im Browser auf deinem Computer."); return; }
+  try { await dl.save({filename: lastName, data: lastBlob}); exst("Gespeichert: " + lastName); }
+  catch (e) {
+    const c = e && e.code;
+    exst(c === "declined" ? "Speichern abgebrochen. Du kannst es nochmal versuchen." :
+         c === "rate_limited" ? "Einen Moment warten, dann nochmal auf Speichern klicken." :
+         c === "host_unavailable" ? "Diese App kann keine Dateien speichern. Öffne die Seite im Browser auf deinem Computer." :
+         "Speichern nicht möglich: " + (e && e.message || c || e));
+  }
+});
+
+// ---------------------------------------------------------------- Start
+syncUI();
+const demo = demoBuffer();
+setTrack("Beispiel-Song", demo, wavBlob(demo));
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
