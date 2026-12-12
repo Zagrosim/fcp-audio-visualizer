@@ -637,6 +637,12 @@ addEventListener("keydown", e => { if (e.code === "Space" && !/INPUT|SELECT|BUTT
 
 // ---------------------------------------------------------------- Export
 let cancelled = false, lastBlob = null, lastName = "";
+const inClaude = !!window.claude?.use;
+function plainDownload(name, blob) {
+  const a = document.createElement("a"), u = URL.createObjectURL(blob);
+  a.href = u; a.download = name; document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(u), 60000);
+}
 const downloadsP = (async () => { try { return window.claude?.use ? await window.claude.use("downloads") : null; } catch (e) { return null; } })();
 const exst = t => { $("#exst").textContent = t; };
 const progress = p => { $("#bar").style.display = p == null ? "none" : "block"; $("#bar i").style.width = ((p || 0) * 100).toFixed(1) + "%"; };
@@ -736,6 +742,7 @@ $("#exp").addEventListener("click", doExport);
 $("#cancel").addEventListener("click", () => { cancelled = true; });
 $("#save").addEventListener("click", async () => {
   if (!lastBlob) return;
+  if (!inClaude) { plainDownload(lastName, lastBlob); exst("Gespeichert in deinem Download-Ordner: " + lastName); return; }
   const dl = await downloadsP;
   if (!dl) { exst("Speichern geht in dieser Ansicht nicht. Öffne die Seite in claude.ai im Browser auf deinem Computer."); return; }
   try { await dl.save({filename: lastName, data: lastBlob}); exst("Gespeichert: " + lastName); }
@@ -932,6 +939,7 @@ $("#kexp").addEventListener("click", async () => {
   const fname = `${safe}_keyframes_${SRC_NAME[K.src]}.fcpxml`;
   const blob = zipOne(fname, xml);
   window.__lastFcpxml = xml;
+  if (!inClaude) { plainDownload(fname, new Blob([xml], {type: "application/xml"})); kfst(`Gespeichert: ${fname} (${count} Keyframes) im Download-Ordner. In Final Cut über Ablage → Importieren → XML öffnen.`); return; }
   const dl = await downloadsP;
   if (!dl) { kfst("Speichern geht in dieser Ansicht nicht. Öffne die Seite in claude.ai im Browser auf deinem Computer."); return; }
   try { await dl.save({filename: fname.replace(/\.fcpxml$/, ".zip"), data: blob}); kfst(`Gespeichert: ${count} Keyframes. ZIP per Doppelklick entpacken, dann die .fcpxml in Final Cut importieren.`); }
