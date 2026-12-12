@@ -4,12 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Audio Visualizer Studio</title>
-<meta name="claude:search" content="Audio-Spektrum-Visualizer im Browser: Song hineinziehen, Style (Balken, Spiegel, reaktive Linie, Kreis, Welle), Farben und Glow mit Reglern einstellen und live zur Musik ansehen. Exportiert ein MP4-Video mit schwarzem oder grünem Hintergrund für Final Cut Pro und andere Schnittprogramme. Dunkles Studio-Layout mit großer Vorschau, ähnlich einem Music-Visualizer oder Audiogramm-Generator.">
+<meta name="claude:search" content="Audio-Spektrum-Visualizer und Audio-zu-Keyframes-Werkzeug für Final Cut Pro: Song hineinziehen, Style (Balken, Spiegel, reaktive Linie, Kreis, Welle), Farben und Glow mit Reglern einstellen und live zur Musik ansehen. Exportiert ein MP4-Video sowie FCPXML-Keyframes, mit denen Zoom, Wackeln, Drehung oder Effektstärke im Takt der Musik reagieren. Dunkles Studio-Layout mit großer Vorschau, ähnlich einem Music-Visualizer oder Audiogramm-Generator.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap">
 <style>
 :root{color-scheme:dark;--bg:#111014;--panel:#1b1a20;--line:#2c2a33;--ink:#f3f1ee;--mute:#a7a3ad;--acc:#ff5a4e}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
 h1,h2{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.05;margin:0}
@@ -60,6 +61,18 @@ select,.fld input[type=text]{min-height:44px;font-size:16px;background:var(--bg)
 .bar i{display:block;height:100%;width:0;background:var(--acc)}
 #exst{font-size:14px;color:var(--mute);margin-top:8px;min-height:1.5em}
 .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.kf{padding:28px max(3vw,16px);border-top:1px solid var(--line);background:#16151a}
+.kfwrap{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start}
+@media(max-width:900px){.kfwrap{grid-template-columns:minmax(0,1fr)}}
+.kf h2.big{font-size:clamp(24px,2.8vw,34px);margin-bottom:8px}
+.lead{margin:0 0 16px;color:var(--mute);max-width:68ch}
+#env{display:block;width:100%;height:170px;border-radius:12px;background:var(--bg);cursor:pointer}
+.steps{margin:16px 0 0;padding-left:22px;color:var(--mute);font-size:15px;display:grid;gap:6px;max-width:72ch}
+.steps b{color:var(--ink)}
+.mm{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin:0 0 8px 30px}
+.mm.hide{display:none}
+.fld input[type=number]{min-height:40px;font-size:16px;background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:0 10px;width:100%}
+.hdr{display:flex;gap:10px;flex-wrap:wrap}
 .howto{padding:24px max(3vw,16px) 40px;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:20px}
 .howto div{font-size:15px;color:var(--mute)}
 .howto strong{display:block;color:var(--ink);font-size:17px;margin-bottom:4px;font-family:"Space Grotesk",Inter,sans-serif}
@@ -73,9 +86,12 @@ select,.fld input[type=text]{min-height:44px;font-size:16px;background:var(--bg)
     <h1>Audio Visualizer Studio</h1>
     <p>Song reinziehen, Look einstellen, als Video für Final Cut Pro exportieren.</p>
   </div>
-  <label class="btn pri" for="file">Song wählen
-    <input id="file" type="file" accept="audio/*,video/*" hidden>
-  </label>
+  <div class="hdr">
+    <button class="btn" id="inst" hidden></button>
+    <label class="btn pri" for="file">Song wählen
+      <input id="file" type="file" accept="audio/*,video/*" hidden>
+    </label>
+  </div>
 </header>
 
 <main>
@@ -163,6 +179,54 @@ select,.fld input[type=text]{min-height:44px;font-size:16px;background:var(--bg)
   </aside>
 </main>
 
+<section class="kf" id="kf">
+  <div class="kfwrap">
+    <div>
+      <h2 class="big">Effekte zur Musik bewegen</h2>
+      <p class="lead">Die App misst Bass, Mitten, Höhen oder die Lautstärke deines Songs und schreibt daraus Keyframes für Final Cut Pro: Zoom, Wackeln, Drehen oder Effektstärke im Takt.</p>
+      <canvas id="env" aria-label="Verlauf der Musik-Energie, klicken zum Springen"></canvas>
+      <p class="note" id="kfinfo">Die Kurve zeigt, wie stark der Effekt an jeder Stelle wird. Klick hinein, um dorthin zu springen.</p>
+      <ol class="steps">
+        <li>Rechts einstellen und <b>Keyframes exportieren</b>. Du bekommst eine ZIP-Datei, die sich per Doppelklick zu einer <b>.fcpxml</b>-Datei entpackt.</li>
+        <li>In Final Cut Pro <b>Ablage → Importieren → XML</b> wählen. Es entsteht ein Projekt mit einem Clip „Audio Keyframes“.</li>
+        <li>Diesen Clip kopieren (⌘C), deinen eigenen Clip auswählen, <b>Bearbeiten → Attribute einsetzen</b> (⇧⌘V), „Transformieren“ bzw. „Compositing“ anhaken, Timing <b>beibehalten</b>.</li>
+        <li>Die Keyframes beginnen am Anfang deines Clips. Liegt dein Clip mitten im Song, wähle unten „Ausschnitt“ mit der passenden Startzeit.</li>
+        <li><b>Für jeden Effekt</b> (Weichzeichnen, Glow, Farbe …): Clip duplizieren und oben drauflegen, Effekt nur auf die Kopie, dann die <b>Deckkraft</b>-Keyframes auf die Kopie einsetzen. So wird der Effekt mit der Musik stärker und schwächer.</li>
+      </ol>
+    </div>
+    <section class="card">
+      <h2>Keyframes</h2>
+      <label class="fld">Reagiert auf
+        <select data-k="src" id="ksrc">
+          <option value="bass">Bass (Kick)</option>
+          <option value="vol">Lautstärke</option>
+          <option value="mid">Mitten (Stimme, Snare)</option>
+          <option value="high">Höhen (Hi-Hats)</option>
+        </select>
+      </label>
+      <div id="sl-kf" style="margin-top:8px"></div>
+      <label class="chk"><input type="checkbox" data-k="scale" id="kscale"> Zoom</label>
+      <div class="mm" data-for="scale"><label class="fld">von %<input type="number" data-k="smin" id="ksmin" step="1"></label><label class="fld">bis %<input type="number" data-k="smax" id="ksmax" step="1"></label></div>
+      <label class="chk"><input type="checkbox" data-k="shake" id="kshake"> Wackeln</label>
+      <div class="mm" data-for="shake"><label class="fld">Stärke (% Bildhöhe)<input type="number" data-k="shk" id="kshk" step="0.5" min="0"></label></div>
+      <label class="chk"><input type="checkbox" data-k="rot" id="krot"> Drehen</label>
+      <div class="mm" data-for="rot"><label class="fld">bis Grad<input type="number" data-k="rmax" id="krmax" step="0.5"></label></div>
+      <label class="chk"><input type="checkbox" data-k="op" id="kop"> Deckkraft / Effektstärke</label>
+      <div class="mm" data-for="op"><label class="fld">von %<input type="number" data-k="omin" id="komin" step="1"></label><label class="fld">bis %<input type="number" data-k="omax" id="komax" step="1"></label></div>
+      <label class="chk"><input type="checkbox" data-k="prev" id="kprev"> In der Vorschau oben zeigen</label>
+      <label class="fld">Bereich
+        <select id="krange"><option value="all">Ganzer Song</option><option value="part">Ausschnitt</option></select>
+      </label>
+      <div class="grid2" id="kpart" style="margin-top:10px;display:none">
+        <label class="fld">Von (m:ss)<input type="text" id="kfrom" value="0:00" inputmode="decimal"></label>
+        <label class="fld">Bis (m:ss)<input type="text" id="kto" value="0:10" inputmode="decimal"></label>
+      </div>
+      <div class="actions"><button class="btn pri" id="kexp">Keyframes exportieren</button></div>
+      <div id="kfst" class="note" style="margin-top:8px;min-height:1.5em"></div>
+    </section>
+  </div>
+</section>
+
 <section class="howto">
   <div><strong>1. Importieren</strong>Das MP4 in Final Cut Pro importieren und als verbundenen Clip über deine Musik legen, genau am Anfang der Audiospur (oder am Anfang des Ausschnitts).</div>
   <div><strong>2. Schwarz ausblenden</strong>Clip wählen → Video-Informationen → Compositing → Füllmethode <b>Negativ multiplizieren</b> (engl. Screen). Bei grünem Hintergrund stattdessen den Effekt <b>Keyer</b> drauflegen.</div>
@@ -176,9 +240,9 @@ const $ = s => document.querySelector(s);
 const FPS = {"23.976":[24000,1001],"24":[24,1],"25":[25,1],"29.97":[30000,1001],"30":[30,1],"50":[50,1],"59.94":[60000,1001],"60":[60,1]};
 const STYLES = [["bars","Balken"],["mirror","Spiegel"],["line","Linie"],["circle","Kreis"],["wave","Welle"]];
 const PRESETS = [["#00e5ff","#ff2bd6"],["#ffd000","#ff3b3b"],["#7cffb2","#00b3ff"],["#ffffff","#ffffff"],["#ff8a00","#ffe600"],["#b388ff","#00e5ff"]];
-const DEF = {style:"bars",c1:"#00e5ff",c2:"#ff2bd6",bars:64,gap:.3,height:.35,ys:{bars:.85,mirror:.5,line:.75,circle:.5,wave:.5},fill:true,lmirror:false,round:1,radius:.18,line:4,glow:1,peaks:true,sens:50,gamma:1.6,release:180,size:"1920x1080",fps:"25",bg:"#000000",withAudio:true};
+const DEF = {style:"bars",c1:"#00e5ff",c2:"#ff2bd6",bars:64,gap:.3,height:.35,ys:{bars:.85,mirror:.5,line:.75,circle:.5,wave:.5},fill:true,lmirror:false,k:{src:"bass",sens:50,gamma:2,rel:150,scale:true,smin:100,smax:112,shake:false,shk:2,rot:false,rmax:3,op:false,omin:0,omax:100,prev:true},round:1,radius:.18,line:4,glow:1,peaks:true,sens:50,gamma:1.6,release:180,size:"1920x1080",fps:"25",bg:"#000000",withAudio:true};
 let S = structuredClone(DEF);
-try { const s = JSON.parse(localStorage.getItem("fcpviz-v1") || "null"); if (s) S = {...S, ...s, ys:{...DEF.ys, ...(s.ys||{})}}; } catch(e) {}
+try { const s = JSON.parse(localStorage.getItem("fcpviz-v1") || "null"); if (s) S = {...S, ...s, ys:{...DEF.ys, ...(s.ys||{})}, k:{...DEF.k, ...(s.k||{})}}; } catch(e) {}
 const persist = () => { try { localStorage.setItem("fcpviz-v1", JSON.stringify(S)); } catch(e) {} };
 
 // Slider-Definitionen: [key, Label, min, max, step, sichtbar(style), Anzeige]
@@ -193,7 +257,7 @@ const LOOK = [
   ["glow","Glow",0,2,.05,()=>true,v=>Math.round(v*100)+"%"],
 ];
 const REACT = [
-  ["sens","Empfindlich",10,80,1,()=>true,v=>v],
+  ["sens","Empfindlich",0,100,1,()=>true,v=>v],
   ["gamma","Kontrast",.6,3,.05,()=>true,v=>(+v).toFixed(1)],
   ["release","Nachklingen",40,600,10,()=>true,v=>v+"ms"],
 ];
@@ -355,7 +419,7 @@ function bandWeights(B) {
     const lo = edges[b], hi = edges[b + 1], k0 = Math.ceil(lo / df), k1 = Math.ceil(hi / df) - 1, w = [];
     if (k1 >= k0) for (let k = k0; k <= k1; k++) w.push([k, 1 / (k1 - k0 + 1)]);
     else { const p = Math.sqrt(lo * hi) / df, k = Math.floor(p), f = p - k; w.push([k, 1 - f], [k + 1, f]); }
-    W.push({w, tilt: 3 * Math.log2(Math.sqrt(lo * hi) / 1000)});
+    W.push({w, tilt: 3 * Math.log2(Math.sqrt(lo * hi) / 1000), c: Math.sqrt(lo * hi)});
   }
   return W;
 }
@@ -382,20 +446,21 @@ async function analyze(tok) {
   const smp = new Float32Array(Math.min(db.length, 200000)), st = db.length / smp.length;
   for (let i = 0; i < smp.length; i++) smp[i] = db[Math.floor(i * st)];
   smp.sort();
-  A = {N, B, fps, db, ref: smp[Math.floor(smp.length * .995)]};
+  A = {N, B, fps, db, ref: smp[Math.floor(smp.length * .995)], tilts: W.map(x => x.tilt), centers: W.map(x => x.c)};
   showMsg("");
   computeLevels();
+  computeEnv(); drawEnvBase();
 }
 
 function computeLevels() {
   if (!A) return;
-  const {N, B, fps, db, ref} = A, range = 100 - S.sens, g = S.gamma;
+  const {N, B, fps, db, ref} = A, range = 50, top = ref + (50 - S.sens) * .35, g = S.gamma;
   const lv = new Float32Array(N * B), pk = new Float32Array(N * B), lin = new Float32Array(B), sm = new Float32Array(B);
   const kUp = 1 - Math.exp(-1000 / (fps * 20)), kDn = 1 - Math.exp(-1000 / (fps * S.release));
   const fall = 1 / (fps * 1.2), holdN = Math.round(.25 * fps);
   const cur = new Float32Array(B), p = new Float32Array(B), hold = new Int32Array(B);
   for (let i = 0; i < N; i++) {
-    for (let b = 0; b < B; b++) lin[b] = Math.pow(Math.min(1, Math.max(0, (db[i*B+b] - (ref - range)) / range)), g);
+    for (let b = 0; b < B; b++) lin[b] = Math.pow(Math.min(1, Math.max(0, (db[i*B+b] - (top - range)) / range)), g);
     for (let b = 0; b < B; b++) sm[b] = .25 * lin[Math.max(b-1, 0)] + .5 * lin[b] + .25 * lin[Math.min(b+1, B-1)];
     for (let b = 0; b < B; b++) {
       const x = sm[b];
@@ -520,6 +585,8 @@ function loop() {
     frameLevels(t * L.fps, lvBuf, pkBuf);
     render(pctx, pv.width, pv.height, lvBuf, pkBuf, t, S.bg);
   }
+  applyKfPreview(t);
+  drawEnv(t);
   if (!seeking) $("#seek").value = t;
   $("#time").textContent = `${fmtT(t)} / ${fmtT(T ? T.buffer.duration : 0)}`;
   requestAnimationFrame(loop);
@@ -647,7 +714,226 @@ $("#save").addEventListener("click", async () => {
   }
 });
 
+// ---------------------------------------------------------------- Audio -> Keyframes
+let E = null, envQueued = false;
+const KSL = [["sens","Empfindlich",0,100,1,v=>v],["gamma","Kontrast",.5,4,.1,v=>(+v).toFixed(1)],["rel","Nachklingen",20,800,10,v=>v+"ms"]];
+$("#sl-kf").innerHTML = KSL.map(([k,l,mi,ma,st]) =>
+  `<div class="row"><label for="rk-${k}">${l}</label><input type="range" id="rk-${k}" min="${mi}" max="${ma}" step="${st}"><output id="ok-${k}"></output></div>`).join("");
+for (const [k,,,,,fmt] of KSL) {
+  const r = $("#rk-" + k);
+  r.value = S.k[k]; $("#ok-" + k).textContent = fmt(S.k[k]);
+  r.addEventListener("input", () => { S.k[k] = +r.value; $("#ok-" + k).textContent = fmt(+r.value); persist(); scheduleEnv(); });
+}
+function syncKf() {
+  for (const el of document.querySelectorAll("[data-k]")) {
+    const k = el.dataset.k;
+    if (el.type === "checkbox") el.checked = !!S.k[k]; else el.value = S.k[k];
+  }
+  for (const m of document.querySelectorAll(".mm[data-for]")) m.classList.toggle("hide", !S.k[m.dataset.for]);
+}
+for (const el of document.querySelectorAll("[data-k]")) {
+  el.addEventListener(el.type === "checkbox" || el.tagName === "SELECT" ? "change" : "input", () => {
+    const k = el.dataset.k;
+    S.k[k] = el.type === "checkbox" ? el.checked : el.tagName === "SELECT" ? el.value : (parseFloat(el.value) || 0);
+    persist(); syncKf();
+    if (k === "src") scheduleEnv();
+  });
+}
+$("#krange").addEventListener("change", e => { $("#kpart").style.display = e.target.value === "part" ? "grid" : "none"; drawEnvBase(); });
+$("#kfrom").addEventListener("input", () => drawEnvBase());
+$("#kto").addEventListener("input", () => drawEnvBase());
+function scheduleEnv() { if (envQueued) return; envQueued = true; requestAnimationFrame(() => { envQueued = false; computeEnv(); drawEnvBase(); }); }
+
+function computeEnv() {
+  if (!A || !T) return;
+  const {N, B, fps, db, tilts, centers} = A, K = S.k, e = new Float32Array(N);
+  if (K.src === "vol") {
+    const hop = SR / fps;
+    for (let i = 0; i < N; i++) {
+      const a = Math.round(i * hop), b = Math.min(T.mono.length, Math.round((i + 1) * hop));
+      let s = 0; for (let j = a; j < b; j++) s += T.mono[j] * T.mono[j];
+      e[i] = 10 * Math.log10(s / Math.max(1, b - a) + 1e-12);
+    }
+  } else {
+    const [lo, hi] = {bass: [35, 150], mid: [150, 2000], high: [2000, 16001]}[K.src];
+    let sel = []; for (let b = 0; b < B; b++) if (centers[b] >= lo && centers[b] < hi) sel.push(b);
+    if (!sel.length) sel = [0];
+    for (let i = 0; i < N; i++) { let s = 0; for (const b of sel) s += Math.pow(10, (db[i*B+b] - tilts[b]) / 10); e[i] = 10 * Math.log10(s / sel.length + 1e-12); }
+  }
+  const smp = Float32Array.from(e).sort(), ref = smp[Math.floor(smp.length * .99)];
+  const range = 30, top = ref + (50 - K.sens) * .3;
+  const kUp = 1 - Math.exp(-1000 / (fps * 10)), kDn = 1 - Math.exp(-1000 / (fps * K.rel));
+  let cur = 0;
+  for (let i = 0; i < N; i++) {
+    const x = Math.pow(Math.min(1, Math.max(0, (e[i] - (top - range)) / range)), K.gamma);
+    cur += (x - cur) * (x > cur ? kUp : kDn); e[i] = cur;
+  }
+  E = e;
+}
+function kfVals(i, v) {
+  const K = S.k, fps = A.fps, o = {};
+  if (K.scale) o.scale = (K.smin + (K.smax - K.smin) * v) / 100;
+  if (K.shake) { const a = K.shk * v; o.px = a * Math.sin(i * 2.1 + Math.sin(i * .37) * 3); o.py = a * Math.cos(i * 1.7 + Math.sin(i * .23) * 3); }
+  if (K.rot) o.rot = K.rmax * v * Math.sin(2 * Math.PI * i / (fps * .6));
+  if (K.op) o.op = (K.omin + (K.omax - K.omin) * v) / 100;
+  return o;
+}
+function applyKfPreview(t) {
+  if (!E || !A || !S.k.prev) { pv.style.transform = ""; pv.style.opacity = ""; return; }
+  const i = Math.min(E.length - 1, Math.max(0, Math.floor(t * A.fps))), o = kfVals(i, E[i]), h = pv.clientHeight;
+  pv.style.transform = `translate(${((o.px || 0) * h / 100).toFixed(2)}px,${(-(o.py || 0) * h / 100).toFixed(2)}px) rotate(${-(o.rot || 0)}deg) scale(${o.scale || 1})`;
+  pv.style.opacity = o.op == null ? "" : o.op;
+}
+function kfRange() {
+  const fps = A.fps, dur = T.buffer.duration;
+  let t0 = 0, t1 = dur;
+  if ($("#krange").value === "part") { t0 = Math.max(0, parseT($("#kfrom").value) || 0); t1 = Math.min(dur, parseT($("#kto").value) || dur); }
+  return [Math.round(t0 * fps), Math.min(A.N, Math.round(t1 * fps))];
+}
+
+const envC = $("#env"); let envBase = null;
+function drawEnvBase() {
+  if (!E || !T) return;
+  const dpr = devicePixelRatio || 1, w = Math.max(1, Math.round(envC.clientWidth * dpr)), h = Math.max(1, Math.round(envC.clientHeight * dpr));
+  envC.width = w; envC.height = h;
+  envBase = document.createElement("canvas"); envBase.width = w; envBase.height = h;
+  const g = envBase.getContext("2d"), n = E.length, [f0, f1] = kfRange();
+  g.fillStyle = "#111014"; g.fillRect(0, 0, w, h);
+  const pad = 8 * dpr;
+  g.beginPath(); g.moveTo(0, h);
+  for (let x = 0; x < w; x++) {
+    const a = Math.floor(x / w * n), b = Math.max(a + 1, Math.floor((x + 1) / w * n));
+    let m = 0; for (let i = a; i < b && i < n; i++) m = Math.max(m, E[i]);
+    g.lineTo(x, h - m * (h - pad));
+  }
+  g.lineTo(w, h); g.closePath();
+  g.fillStyle = "#ff5a4e"; g.fill();
+  if (f0 > 0 || f1 < n) {
+    g.fillStyle = "rgba(17,16,20,.72)";
+    g.fillRect(0, 0, f0 / n * w, h); g.fillRect(f1 / n * w, 0, w - f1 / n * w, h);
+  }
+}
+function drawEnv(t) {
+  if (!envBase || !T) return;
+  const c = envC.getContext("2d"), w = envC.width, h = envC.height;
+  c.drawImage(envBase, 0, 0);
+  const x = t / T.buffer.duration * w;
+  c.fillStyle = "#f3f1ee"; c.fillRect(Math.round(x) - 1, 0, 2 * (devicePixelRatio || 1), h);
+}
+const roEnv = new ResizeObserver(drawEnvBase); roEnv.observe(envC);
+envC.addEventListener("click", e => { if (!T) return; const r = envC.getBoundingClientRect(); au.currentTime = (e.clientX - r.left) / r.width * T.buffer.duration; });
+
+function simplify(v, tol) {
+  const n = v.length, keep = new Uint8Array(n); keep[0] = keep[n - 1] = 1;
+  const st = [[0, n - 1]];
+  while (st.length) {
+    const [a, b] = st.pop(); let md = 0, mi = -1;
+    for (let i = a + 1; i < b; i++) { const d = Math.abs(v[i] - (v[a] + (v[b] - v[a]) * (i - a) / (b - a))); if (d > md) { md = d; mi = i; } }
+    if (md > tol) { keep[mi] = 1; st.push([a, mi], [mi, b]); }
+  }
+  const out = []; for (let i = 0; i < n; i++) if (keep[i]) out.push(i);
+  return out;
+}
+const xesc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&apos;"}[c]));
+const SRC_NAME = {bass: "Bass", vol: "Lautstaerke", mid: "Mitten", high: "Hoehen"};
+function buildFcpxml() {
+  const K = S.k, [num, den] = FPS[S.fps], [W, H] = S.size.split("x").map(Number), [f0, f1] = kfRange(), n = f1 - f0;
+  const tm = k => k === 0 ? "0s" : `${k * den}/${num}s`;
+  const vals = E.slice(f0, f1), sparse = simplify(vals, .006), dense = [];
+  for (let k = 0; k < n; k += 2) dense.push(k);
+  if (dense[dense.length - 1] !== n - 1) dense.push(n - 1);
+  let count = 0;
+  const kfs = (name, idx, fmt) => { count += idx.length; return `\n          <param name="${name}">\n            <keyframeAnimation>\n${idx.map(k => `              <keyframe time="${tm(k)}" value="${fmt(f0 + k, vals[k])}"/>`).join("\n")}\n            </keyframeAnimation>\n          </param>`; };
+  let tr = "";
+  if (K.scale) tr += kfs("scale", sparse, (i, v) => { const s = kfVals(i, v).scale.toFixed(4); return s + " " + s; });
+  if (K.shake) tr += kfs("position", dense, (i, v) => { const o = kfVals(i, v); return o.px.toFixed(3) + " " + o.py.toFixed(3); });
+  if (K.rot) tr += kfs("rotation", dense, (i, v) => kfVals(i, v).rot.toFixed(3));
+  let adj = "";
+  if (tr) adj += `\n        <adjust-transform position="0 0" scale="1 1" rotation="0" anchor="0 0">${tr}\n        </adjust-transform>`;
+  if (K.op) adj += `\n        <adjust-blend amount="1">${kfs("amount", sparse, (i, v) => kfVals(i, v).op.toFixed(4))}\n        </adjust-blend>`;
+  const base = (T.name || "Song").replace(/\.[^.]+$/, "");
+  const name = xesc(`${base} – Audio Keyframes (${SRC_NAME[K.src]})`);
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE fcpxml>
+<fcpxml version="1.10">
+  <resources>
+    <format id="r1" frameDuration="${den}/${num}s" width="${W}" height="${H}" colorSpace="1-1-1 (Rec. 709)"/>
+    <effect id="r2" name="Custom" uid=".../Generators.localized/Solids.localized/Custom.localized/Custom.motn"/>
+  </resources>
+  <event name="Audio Keyframes">
+    <project name="${name}">
+      <sequence format="r1" duration="${tm(n)}" tcStart="0s" tcFormat="NDF" audioLayout="stereo" audioRate="48k">
+        <spine>
+      <video ref="r2" name="Audio Keyframes" offset="0s" start="0s" duration="${tm(n)}">${adj}
+      </video>
+        </spine>
+      </sequence>
+    </project>
+  </event>
+</fcpxml>
+`;
+  return {xml, count, base};
+}
+const crcT = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(u) { let c = 0xFFFFFFFF; for (let i = 0; i < u.length; i++) c = crcT[(c ^ u[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+function zipOne(name, text) {
+  const enc = new TextEncoder(), nb = enc.encode(name), d = enc.encode(text), crc = crc32(d);
+  const lh = new DataView(new ArrayBuffer(30)), cd = new DataView(new ArrayBuffer(46)), eo = new DataView(new ArrayBuffer(22));
+  lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(12, 0x21, true);
+  lh.setUint32(14, crc, true); lh.setUint32(18, d.length, true); lh.setUint32(22, d.length, true); lh.setUint16(26, nb.length, true);
+  cd.setUint32(0, 0x02014b50, true); cd.setUint16(4, 20, true); cd.setUint16(6, 20, true); cd.setUint16(8, 0x0800, true); cd.setUint16(14, 0x21, true);
+  cd.setUint32(16, crc, true); cd.setUint32(20, d.length, true); cd.setUint32(24, d.length, true); cd.setUint16(28, nb.length, true);
+  eo.setUint32(0, 0x06054b50, true); eo.setUint16(8, 1, true); eo.setUint16(10, 1, true); eo.setUint32(12, 46 + nb.length, true); eo.setUint32(16, 30 + nb.length + d.length, true);
+  return new Blob([lh, nb, d, cd, nb, eo], {type: "application/zip"});
+}
+const kfst = t => { $("#kfst").textContent = t; };
+$("#kexp").addEventListener("click", async () => {
+  if (!E || !A || !T) { kfst("Die Musik wird noch analysiert. Einen Moment."); return; }
+  const K = S.k;
+  if (!K.scale && !K.shake && !K.rot && !K.op) { kfst("Wähle mindestens einen Effekt: Zoom, Wackeln, Drehen oder Deckkraft."); return; }
+  const [f0, f1] = kfRange();
+  if (f1 - f0 < 2) { kfst("Der Ausschnitt ist leer. Prüfe „Von“ und „Bis“."); return; }
+  const {xml, count, base} = buildFcpxml();
+  const safe = base.replace(/[^\p{L}\p{N} _-]+/gu, "").trim() || "Song";
+  const fname = `${safe}_keyframes_${SRC_NAME[K.src]}.fcpxml`;
+  const blob = zipOne(fname, xml);
+  window.__lastFcpxml = xml;
+  const dl = await downloadsP;
+  if (!dl) { kfst("Speichern geht in dieser Ansicht nicht. Öffne die Seite in claude.ai im Browser auf deinem Computer."); return; }
+  try { await dl.save({filename: fname.replace(/\.fcpxml$/, ".zip"), data: blob}); kfst(`Gespeichert: ${count} Keyframes. ZIP per Doppelklick entpacken, dann die .fcpxml in Final Cut importieren.`); }
+  catch (e) { const c = e && e.code; kfst(c === "declined" ? "Speichern abgebrochen." : c === "rate_limited" ? "Einen Moment warten, dann nochmal klicken." : "Speichern nicht möglich: " + (e && e.message || c || e)); }
+});
+
+// ---------------------------------------------------------------- Desktop-App (Mac & Windows über die Claude-Desktop-App)
+function drawIcon() {
+  const c = document.createElement("canvas"); c.width = c.height = 256;
+  const g = c.getContext("2d");
+  g.fillStyle = "#111014"; g.beginPath(); g.roundRect ? g.roundRect(0, 0, 256, 256, 56) : g.rect(0, 0, 256, 256); g.fill();
+  const gr = g.createLinearGradient(40, 0, 216, 0); gr.addColorStop(0, "#00e5ff"); gr.addColorStop(1, "#ff2bd6");
+  g.fillStyle = gr;
+  [.35, .6, .9, .7, .5, .8, .4].forEach((v, i) => { const x = 44 + i * 25, h = v * 140; g.beginPath(); g.roundRect ? g.roundRect(x, 198 - h, 16, h, 8) : g.rect(x, 198 - h, 16, h); g.fill(); });
+  return c.toDataURL("image/png");
+}
+(async () => {
+  let d = null;
+  try { d = window.claude?.use ? await window.claude.use("desktop") : null; } catch (e) {}
+  if (!d) return;
+  if (d.window && d.app) {
+    d.app.dock.setIcon(drawIcon()).catch(() => {});
+    d.window.setOptions({width: 1320, height: 920, minWidth: 760, minHeight: 600}).catch(() => {});
+    return;
+  }
+  const btn = $("#inst");
+  const offer = st => {
+    if (st === "available") { btn.textContent = "Als App installieren"; btn.hidden = false; btn.onclick = () => d.install.request().then(r => { if (r === "installed") offer("installed"); }).catch(() => {}); }
+    else if (st === "installed" && d.install.open) { btn.textContent = "App öffnen"; btn.hidden = false; btn.onclick = () => d.install.open().catch(() => {}); }
+    else btn.hidden = true;
+  };
+  try { offer(await d.install?.state()); } catch (e) {}
+})();
+
 // ---------------------------------------------------------------- Start
+syncKf();
 syncUI();
 const demo = demoBuffer();
 setTrack("Beispiel-Song", demo, wavBlob(demo));
