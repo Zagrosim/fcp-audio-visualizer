@@ -240,7 +240,7 @@ const $ = s => document.querySelector(s);
 const FPS = {"23.976":[24000,1001],"24":[24,1],"25":[25,1],"29.97":[30000,1001],"30":[30,1],"50":[50,1],"59.94":[60000,1001],"60":[60,1]};
 const STYLES = [["bars","Balken"],["mirror","Spiegel"],["line","Linie"],["circle","Kreis"],["wave","Welle"]];
 const PRESETS = [["#00e5ff","#ff2bd6"],["#ffd000","#ff3b3b"],["#7cffb2","#00b3ff"],["#ffffff","#ffffff"],["#ff8a00","#ffe600"],["#b388ff","#00e5ff"]];
-const DEF = {style:"bars",c1:"#00e5ff",c2:"#ff2bd6",bars:64,gap:.3,height:.35,ys:{bars:.85,mirror:.5,line:.75,circle:.5,wave:.5},fill:true,lmirror:false,k:{src:"bass",sens:50,gamma:2,rel:150,scale:true,smin:100,smax:112,shake:false,shk:2,rot:false,rmax:3,op:false,omin:0,omax:100,prev:true},round:1,radius:.18,line:4,glow:1,peaks:true,sens:50,gamma:1.6,release:180,size:"1920x1080",fps:"25",bg:"#000000",withAudio:true};
+const DEF = {style:"bars",c1:"#00e5ff",c2:"#ff2bd6",bars:64,gap:.3,height:.35,ys:{bars:.85,mirror:.5,line:.75,circle:.5,wave:.5},fill:true,lmirror:false,calm:40,k:{src:"bass",sens:50,gamma:2,rel:150,scale:true,smin:100,smax:112,shake:false,shk:2,rot:false,rmax:3,op:false,omin:0,omax:100,prev:true},round:1,radius:.18,line:4,glow:1,peaks:true,sens:50,gamma:1.6,release:180,size:"1920x1080",fps:"25",bg:"#000000",withAudio:true};
 let S = structuredClone(DEF);
 try { const s = JSON.parse(localStorage.getItem("fcpviz-v1") || "null"); if (s) S = {...S, ...s, ys:{...DEF.ys, ...(s.ys||{})}, k:{...DEF.k, ...(s.k||{})}}; } catch(e) {}
 const persist = () => { try { localStorage.setItem("fcpviz-v1", JSON.stringify(S)); } catch(e) {} };
@@ -254,6 +254,7 @@ const LOOK = [
   ["round","Rundung",0,1,.05,st=>st==="bars"||st==="mirror",v=>Math.round(v*100)+"%"],
   ["radius","Kreisgröße",.05,.4,.01,st=>st==="circle",v=>Math.round(v*100)+"%"],
   ["line","Linie",1,16,.5,st=>st==="wave"||st==="line",v=>v+"px"],
+  ["calm","Beruhigen",0,100,1,st=>st==="wave",v=>v+"%"],
   ["glow","Glow",0,2,.05,()=>true,v=>Math.round(v*100)+"%"],
 ];
 const REACT = [
@@ -471,7 +472,19 @@ function computeLevels() {
       lv[i*B+b] = cur[b]; pk[i*B+b] = p[b];
     }
   }
-  L = {lv, pk, B, N, fps};
+  let wamp = null;
+  if (T) {
+    const hop = SR / fps, r = new Float32Array(N);
+    for (let i = 0; i < N; i++) {
+      const a = Math.max(0, Math.round((i - .5) * hop)), b = Math.min(T.mono.length, Math.round((i + .5) * hop));
+      let s = 0; for (let j = a; j < b; j++) s += T.mono[j] * T.mono[j];
+      r[i] = 10 * Math.log10(s / Math.max(1, b - a) + 1e-12);
+    }
+    const so = Float32Array.from(r).sort(), tp = so[Math.floor(N * .99)] + (50 - S.sens) * .35;
+    wamp = new Float32Array(N); let c = 0;
+    for (let i = 0; i < N; i++) { const x = Math.pow(Math.min(1, Math.max(0, (r[i] - (tp - 40)) / 40)), g); c += (x - c) * (x > c ? kUp : kDn); wamp[i] = c; }
+  }
+  L = {lv, pk, B, N, fps, wamp};
 }
 
 // ---------------------------------------------------------------- Zeichnen
@@ -539,13 +552,34 @@ function render(ctx, W, H, lv, pk, t, bg) {
     }
     g.fill();
   } else {
-    const pts = 400, win = Math.round(SR * .04), c = Math.round(t * SR) - win / 2, amp = H * S.height / 2;
+    // Welle: optional tiefpassgefiltert, mit Oszilloskop-Trigger und geglätteter Amplitude
+    const cl = S.calm / 100, pts = Math.round(400 - 300 * cl), win = Math.round(SR * .04), amp = H * S.height / 2;
+    const Lb = 1 + Math.round(cl * cl * 600), TS = cl > .15 ? Math.round(SR * .02) : 0;
+    const nS = win + 2 * Lb + TS, c0 = Math.round(t * SR) - win / 2 - Lb - TS, seg = new Float32Array(nS);
+    if (T) for (let k = 0; k < nS; k++) { const q = c0 + k; seg[k] = q >= 0 && q < T.mono.length ? T.mono[q] : 0; }
+    const box = a => {
+      const ps = new Float64Array(nS + 1), o = new Float32Array(nS), h = Lb >> 1;
+      for (let k = 0; k < nS; k++) ps[k + 1] = ps[k] + a[k];
+      for (let k = 0; k < nS; k++) { const a0 = Math.max(0, k - h), a1 = Math.min(nS, k + h + 1); o[k] = (ps[a1] - ps[a0]) / (a1 - a0); }
+      return o;
+    };
+    const f = Lb > 2 ? box(box(seg)) : seg;
+    let st0 = Lb + TS;
+    if (TS) { let best = -1; for (let k = Lb + 1; k < Lb + TS; k++) if (f[k - 1] < 0 && f[k] >= 0 && f[k] - f[k - 1] > best) { best = f[k] - f[k - 1]; st0 = k; } }
+    const ys = new Float32Array(pts); let m = 0;
+    for (let j = 0; j < pts; j++) { const v = f[Math.min(nS - 1, st0 + Math.round(j / (pts - 1) * (win - 1)))]; ys[j] = v; m = Math.max(m, Math.abs(v)); }
+    const sensG = Math.pow(2, (S.sens - 50) / 25);
+    const fi = L ? Math.min(L.N - 1, Math.max(0, Math.floor(t * L.fps))) : 0;
+    const smooth = L && L.wamp ? L.wamp[fi] : 0, raw = T ? m * T.gain * sensG : 0;
+    const AMP = Math.min(1.2, raw * (1 - cl) + smooth * cl);
+    const P = [];
     for (let j = 0; j < pts; j++) {
-      const k = c + Math.round(j / (pts - 1) * (win - 1)), s = T && k >= 0 && k < T.mono.length ? T.mono[k] * T.gain : 0;
-      const taper = Math.sqrt(Math.sin(Math.PI * j / (pts - 1)));
-      const yy = y - Math.max(-1, Math.min(1, s)) * taper * amp, x = x0 + span * j / (pts - 1);
-      j ? g.lineTo(x, yy) : g.moveTo(x, yy);
+      const taper = Math.sqrt(Math.sin(Math.PI * j / (pts - 1))), sv = m > 1e-6 ? ys[j] / m : 0;
+      P.push([x0 + span * j / (pts - 1), y - Math.max(-1, Math.min(1, sv * AMP)) * taper * amp]);
     }
+    g.moveTo(P[0][0], P[0][1]);
+    for (let j = 1; j < pts - 1; j++) g.quadraticCurveTo(P[j][0], P[j][1], (P[j][0] + P[j + 1][0]) / 2, (P[j][1] + P[j + 1][1]) / 2);
+    g.lineTo(P[pts - 1][0], P[pts - 1][1]);
     g.lineWidth = S.line * H / 1080; g.lineJoin = g.lineCap = "round"; g.stroke();
   }
   ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
