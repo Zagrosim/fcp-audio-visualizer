@@ -2517,7 +2517,8 @@ function render(ctx, W, H, lv, pk, t, bg) {
         for (let i = 0; i < mw; i++) { const a = Q[i], b2 = Q[(i + 1) % mw]; g.quadraticCurveTo(a[0], a[1], (a[0] + b2[0]) / 2, (a[1] + b2[1]) / 2); }
         g.closePath(); g.lineWidth = S.line * H / 1080; g.lineJoin = g.lineCap = "round"; g.stroke();
       } else if (S.smode === "line") {
-        const Q = P.map((p, i) => { const d = off0 + Math.max(vals(i) * maxl, minh); return [cx + p.x * sc + p.nx * d, y + p.y * sc + p.ny * d]; });
+        let Q = P.map((p, i) => { const d = off0 + Math.max(vals(i) * maxl, minh); return [cx + p.x * sc + p.nx * d, y + p.y * sc + p.ny * d]; });
+        for (let pass = 0; pass < 4; pass++) Q = Q.map((_, i) => { let ax = 0, ay = 0; for (let j = -2; j <= 2; j++) { const q = Q[(i + j + m) % m]; ax += q[0]; ay += q[1]; } return [ax / 5, ay / 5]; });  // Schlaufen in Innenecken glätten
         g.beginPath(); g.moveTo((Q[m - 1][0] + Q[0][0]) / 2, (Q[m - 1][1] + Q[0][1]) / 2);
         for (let i = 0; i < m; i++) { const a = Q[i], b = Q[(i + 1) % m]; g.quadraticCurveTo(a[0], a[1], (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); }
         g.closePath(); g.lineWidth = S.line * H / 1080; g.lineJoin = g.lineCap = "round"; g.stroke();
