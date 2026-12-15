@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Audio Visualizer Studio</title>
-<meta name="claude:search" content="Audio-Spektrum-Visualizer und Audio-zu-Keyframes-Werkzeug für Final Cut Pro: Song hineinziehen, Style (Balken, Spiegel, reaktive Linie, Kreis, Welle), Farben und Glow mit Reglern einstellen und live zur Musik ansehen. Exportiert ein MP4-Video sowie FCPXML-Keyframes, mit denen Zoom, Wackeln, Drehung oder Effektstärke im Takt der Musik reagieren. Dunkles Studio-Layout mit großer Vorschau, ähnlich einem Music-Visualizer oder Audiogramm-Generator.">
+<meta name="claude:search" content="Audio-Spektrum-Visualizer und Audio-zu-Keyframes-Werkzeug für Final Cut Pro: Song hineinziehen, Style (Balken, Spiegel, reaktive Linie, Kreis, Spektrum um ein eigenes Bild, Logo oder eine gezeichnete Form, Welle), Farben und Glow mit Reglern einstellen und live zur Musik ansehen. Exportiert ein MP4-Video sowie FCPXML-Keyframes, mit denen Zoom, Wackeln, Drehung oder Effektstärke im Takt der Musik reagieren. Dunkles Studio-Layout mit großer Vorschau, ähnlich einem Music-Visualizer oder Audiogramm-Generator.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap">
 <style>
@@ -40,7 +40,7 @@ body.dragging .drop{display:flex}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 aside{display:grid;gap:16px}
 section.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
-.seg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .seg button{min-height:44px;padding:0 2px;border-radius:9px;border:1px solid var(--line);background:transparent;cursor:pointer;font-size:13px;font-weight:600}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .row{display:grid;grid-template-columns:110px minmax(0,1fr) 44px;gap:10px;align-items:center;min-height:36px}
@@ -73,6 +73,10 @@ select,.fld input[type=text]{min-height:44px;font-size:16px;background:var(--bg)
 .mm.hide{display:none}
 .fld input[type=number]{min-height:40px;font-size:16px;background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:0 10px;width:100%}
 .hdr{display:flex;gap:10px;flex-wrap:wrap}
+.shapes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:10px}
+.shapes button{min-height:40px;border-radius:9px;border:1px solid var(--line);background:transparent;cursor:pointer;font-size:13px;font-weight:600}
+.shapes button[aria-pressed=true]{border-color:var(--acc);color:var(--acc)}
+#padc{display:block;width:100%;max-width:256px;aspect-ratio:1;background:var(--bg);border:1px dashed #4a4752;border-radius:10px;touch-action:none;cursor:crosshair;margin-top:10px}
 .howto{padding:24px max(3vw,16px) 40px;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:20px}
 .howto div{font-size:15px;color:var(--mute)}
 .howto strong{display:block;color:var(--ink);font-size:17px;margin-bottom:4px;font-family:"Space Grotesk",Inter,sans-serif}
@@ -114,6 +118,25 @@ select,.fld input[type=text]{min-height:44px;font-size:16px;background:var(--bg)
     <section class="card">
       <h2>Style</h2>
       <div class="seg" id="styles"></div>
+    </section>
+    <section class="card" id="shapecard" hidden>
+      <h2>Form</h2>
+      <div class="shapes" id="shapes"></div>
+      <div class="actions" style="margin-top:0">
+        <label class="btn" for="img">Bild laden<input id="img" type="file" accept="image/*" hidden></label>
+        <button class="btn" id="drawbtn">Selbst zeichnen</button>
+      </div>
+      <div id="pad" hidden>
+        <canvas id="padc" width="256" height="256" aria-label="Zeichenfläche"></canvas>
+        <p class="note">Zeichne eine geschlossene Form in einem Zug, dann „Übernehmen“.</p>
+        <div class="actions" style="margin-top:4px"><button class="btn" id="padclr">Löschen</button><button class="btn pri" id="padok">Übernehmen</button></div>
+      </div>
+      <label class="fld" style="margin-top:10px">Darstellung
+        <select id="smode"><option value="bars">Balken um die Form</option><option value="line">Linie um die Form</option></select>
+      </label>
+      <label class="chk"><input type="checkbox" id="simg"> Bild bzw. Umriss in der Mitte zeigen</label>
+      <label class="chk"><input type="checkbox" id="spulse"> Pulsiert mit dem Bass</label>
+      <p class="note" id="shapest">Tipp: PNG mit transparentem Hintergrund wirkt am besten. Bei Bildern mit einfarbigem Hintergrund wird der Hintergrund automatisch erkannt.</p>
     </section>
     <section class="card">
       <h2>Farben</h2>
@@ -238,9 +261,9 @@ select,.fld input[type=text]{min-height:44px;font-size:16px;background:var(--bg)
 {
 const $ = s => document.querySelector(s);
 const FPS = {"23.976":[24000,1001],"24":[24,1],"25":[25,1],"29.97":[30000,1001],"30":[30,1],"50":[50,1],"59.94":[60000,1001],"60":[60,1]};
-const STYLES = [["bars","Balken"],["mirror","Spiegel"],["line","Linie"],["circle","Kreis"],["wave","Welle"]];
+const STYLES = [["bars","Balken"],["mirror","Spiegel"],["line","Linie"],["circle","Kreis"],["shape","Form"],["wave","Welle"]];
 const PRESETS = [["#00e5ff","#ff2bd6"],["#ffd000","#ff3b3b"],["#7cffb2","#00b3ff"],["#ffffff","#ffffff"],["#ff8a00","#ffe600"],["#b388ff","#00e5ff"]];
-const DEF = {style:"bars",c1:"#00e5ff",c2:"#ff2bd6",bars:64,gap:.3,height:.35,ys:{bars:.85,mirror:.5,line:.75,circle:.5,wave:.5},fill:true,lmirror:false,calm:40,k:{src:"bass",sens:50,gamma:2,rel:150,scale:true,smin:100,smax:112,shake:false,shk:2,rot:false,rmax:3,op:false,omin:0,omax:100,prev:true},round:1,radius:.18,line:4,glow:1,peaks:true,sens:50,gamma:1.6,release:180,size:"1920x1080",fps:"25",bg:"#000000",withAudio:true};
+const DEF = {style:"bars",c1:"#00e5ff",c2:"#ff2bd6",bars:64,gap:.3,height:.35,ys:{bars:.85,mirror:.5,line:.75,circle:.5,shape:.5,wave:.5},ssize:.32,sdil:6,smode:"bars",simg:true,spulse:true,fill:true,lmirror:false,calm:40,k:{src:"bass",sens:50,gamma:2,rel:150,scale:true,smin:100,smax:112,shake:false,shk:2,rot:false,rmax:3,op:false,omin:0,omax:100,prev:true},round:1,radius:.18,line:4,glow:1,peaks:true,sens:50,gamma:1.6,release:180,size:"1920x1080",fps:"25",bg:"#000000",withAudio:true};
 let S = structuredClone(DEF);
 try { const s = JSON.parse(localStorage.getItem("fcpviz-v1") || "null"); if (s) S = {...S, ...s, ys:{...DEF.ys, ...(s.ys||{})}, k:{...DEF.k, ...(s.k||{})}}; } catch(e) {}
 const persist = () => { try { localStorage.setItem("fcpviz-v1", JSON.stringify(S)); } catch(e) {} };
@@ -253,7 +276,9 @@ const LOOK = [
   ["y","Position",.1,.95,.01,()=>true,v=>Math.round(v*100)+"%"],
   ["round","Rundung",0,1,.05,st=>st==="bars"||st==="mirror",v=>Math.round(v*100)+"%"],
   ["radius","Kreisgröße",.05,.4,.01,st=>st==="circle",v=>Math.round(v*100)+"%"],
-  ["line","Linie",1,16,.5,st=>st==="wave"||st==="line",v=>v+"px"],
+  ["ssize","Formgröße",.1,.8,.01,st=>st==="shape",v=>Math.round(v*100)+"%"],
+  ["sdil","Abstand",0,24,1,st=>st==="shape",v=>v],
+  ["line","Linie",1,16,.5,st=>st==="wave"||st==="line"||st==="shape",v=>v+"px"],
   ["calm","Beruhigen",0,100,1,st=>st==="wave",v=>v+"%"],
   ["glow","Glow",0,2,.05,()=>true,v=>Math.round(v*100)+"%"],
 ];
@@ -272,7 +297,7 @@ function buildSliders(el, defs) {
     const r = $("#r-" + k);
     r.addEventListener("input", () => {
       setV(k, +r.value); $("#o-" + k).textContent = fmt(+r.value); persist();
-      if (k === "bars") scheduleAnalyze(); else if (defs === REACT) scheduleLevels();
+      if (k === "bars") scheduleAnalyze(); else if (k === "sdil") scheduleShape(); else if (defs === REACT) scheduleLevels();
     });
   }
 }
@@ -284,6 +309,8 @@ function syncUI() {
   for (const b of document.querySelectorAll("#styles button")) b.setAttribute("aria-pressed", b.dataset.s === S.style);
   $("#c1").value = S.c1; $("#c2").value = S.c2; $("#peaks").checked = S.peaks; $("#fill").checked = S.fill; $("#lmirror").checked = S.lmirror;
   $("#k-peaks").classList.toggle("hide", S.style !== "bars");
+  $("#shapecard").hidden = S.style !== "shape";
+  $("#smode").value = S.smode; $("#simg").checked = S.simg; $("#spulse").checked = S.spulse;
   $("#k-fill").classList.toggle("hide", S.style !== "line");
   $("#k-lmirror").classList.toggle("hide", S.style !== "line");
   $("#size").value = S.size; $("#fps").value = S.fps; $("#bg").value = S.bg; $("#withAudio").checked = S.withAudio;
@@ -501,7 +528,7 @@ function render(ctx, W, H, lv, pk, t, bg) {
   g.clearRect(0, 0, W, H);
   const st = S.style, n = lv.length, y = S.ys[st] * H, span = W * .8, x0 = (W - span) / 2;
   let grad;
-  if (st === "circle" && g.createConicGradient) {
+  if ((st === "circle" || st === "shape") && g.createConicGradient) {
     grad = g.createConicGradient(-Math.PI / 2, W / 2, y);
     grad.addColorStop(0, S.c1); grad.addColorStop(.5, S.c2); grad.addColorStop(1, S.c1);
   } else {
@@ -511,6 +538,8 @@ function render(ctx, W, H, lv, pk, t, bg) {
   g.fillStyle = grad; g.strokeStyle = grad;
   const rr = (x, yy, w, h, r) => g.roundRect ? g.roundRect(x, yy, w, h, Math.max(0, r)) : g.rect(x, yy, w, h);
   const minh = Math.max(H * .003, 1);
+  let pf = 1;
+  if (st === "shape" && S.spulse) { const k = Math.max(1, Math.round(n * .12)); let b = 0; for (let i = 0; i < k; i++) b += lv[i]; pf = 1 + .08 * b / k; }
   g.beginPath();
   if (st === "bars" || st === "mirror") {
     const slot = span / n, bw = Math.max(slot * (1 - S.gap), 1), maxh = H * S.height;
@@ -542,6 +571,28 @@ function render(ctx, W, H, lv, pk, t, bg) {
     }
     g.lineWidth = lw; g.lineJoin = g.lineCap = "round";
     g.beginPath(); for (const sg of signs) curve(sg); g.stroke();
+  } else if (st === "shape") {
+    if (SH) {
+      const m = n * 2, P = shapeRes(m), cx = W / 2, sc = H * S.ssize * pf;
+      const maxl = Math.min(W, H) * S.height * .6, off0 = H * .006, th = SH.len * sc / m * (1 - S.gap);
+      const vals = i => lv[i < n ? i : m - 1 - i];
+      const outline = () => { g.beginPath(); P.forEach((p, i) => i ? g.lineTo(cx + p.x * sc, y + p.y * sc) : g.moveTo(cx + p.x * sc, y + p.y * sc)); g.closePath(); };
+      if (S.smode === "line") {
+        const Q = P.map((p, i) => { const d = off0 + Math.max(vals(i) * maxl, minh); return [cx + p.x * sc + p.nx * d, y + p.y * sc + p.ny * d]; });
+        g.beginPath(); g.moveTo((Q[m - 1][0] + Q[0][0]) / 2, (Q[m - 1][1] + Q[0][1]) / 2);
+        for (let i = 0; i < m; i++) { const a = Q[i], b = Q[(i + 1) % m]; g.quadraticCurveTo(a[0], a[1], (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); }
+        g.closePath(); g.lineWidth = S.line * H / 1080; g.lineJoin = g.lineCap = "round"; g.stroke();
+      } else {
+        g.beginPath();
+        for (let i = 0; i < m; i++) {
+          const p = P[i], bx = cx + p.x * sc + p.nx * off0, by = y + p.y * sc + p.ny * off0, L = Math.max(vals(i) * maxl, minh);
+          const tx = -p.ny * th / 2, ty = p.nx * th / 2;
+          g.moveTo(bx + tx, by + ty); g.lineTo(bx + tx + p.nx * L, by + ty + p.ny * L); g.lineTo(bx - tx + p.nx * L, by - ty + p.ny * L); g.lineTo(bx - tx, by - ty); g.closePath();
+        }
+        g.fill();
+      }
+      if (S.simg && !SH.img) { g.globalAlpha = .55; outline(); g.lineWidth = Math.max(1.5, 2 * H / 1080); g.stroke(); g.globalAlpha = 1; }
+    }
   } else if (st === "circle") {
     const m = n * 2, cx = W / 2, R = Math.min(W, H) * S.radius, maxl = Math.min(W, H) * S.height, th = 2 * Math.PI * R / m * (1 - S.gap);
     for (let i = 0; i < m; i++) {
@@ -594,6 +645,10 @@ function render(ctx, W, H, lv, pk, t, bg) {
     }
   }
   ctx.drawImage(oc, 0, 0);
+  if (st === "shape" && S.simg && SH && SH.img) {
+    const sc = H * S.ssize * pf, [fx, fy, fw, fh] = SH.fit;
+    ctx.drawImage(SH.img, W / 2 + fx * sc, y + fy * sc, fw * sc, fh * sc);
+  }
 }
 
 function frameLevels(f, outLv, outPk) {
@@ -973,6 +1028,170 @@ function drawIcon() {
   };
   try { offer(await d.install?.state()); } catch (e) {}
 })();
+
+// ---------------------------------------------------------------- Form (Umriss aus Bild, Vorlage oder Zeichnung)
+const SHAPES = {
+  heart: ["Herz", g => { for (let i = 0; i <= 200; i++) { const t = i / 200 * 2 * Math.PI, x = 16 * Math.sin(t) ** 3, yy = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t); i ? g.lineTo(128 + x * 6.2, 120 - yy * 6.2) : g.moveTo(128 + x * 6.2, 120 - yy * 6.2); } }],
+  circle: ["Kreis", g => g.arc(128, 128, 100, 0, 2 * Math.PI)],
+  star: ["Stern", g => { for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 45 : 108; i ? g.lineTo(128 + r * Math.cos(a), 136 + r * Math.sin(a)) : g.moveTo(128 + r * Math.cos(a), 136 + r * Math.sin(a)); } }],
+  square: ["Quadrat", g => g.roundRect ? g.roundRect(30, 30, 196, 196, 26) : g.rect(30, 30, 196, 196)],
+  triangle: ["Dreieck", g => { g.moveTo(128, 24); g.lineTo(232, 206); g.lineTo(24, 206); }],
+  hexagon: ["Sechseck", g => { for (let i = 0; i < 6; i++) { const a = -Math.PI / 2 + i * Math.PI / 3; i ? g.lineTo(128 + 106 * Math.cos(a), 128 + 106 * Math.sin(a)) : g.moveTo(128 + 106 * Math.cos(a), 128 + 106 * Math.sin(a)); } }],
+};
+let SPEC = {kind: "heart"}, SH = null;
+try { const s = JSON.parse(localStorage.getItem("fcpviz-shape-v1") || "null"); if (s && s.kind) SPEC = s; } catch (e) {}
+const saveSpec = () => { try { localStorage.setItem("fcpviz-shape-v1", JSON.stringify(SPEC)); } catch (e) { try { localStorage.setItem("fcpviz-shape-v1", JSON.stringify({kind: "heart"})); } catch (e2) {} } };
+const shapest = t => { $("#shapest").textContent = t; };
+$("#shapes").innerHTML = Object.entries(SHAPES).map(([k, [l]]) => `<button data-sh="${k}">${l}</button>`).join("");
+$("#shapes").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; SPEC = {kind: b.dataset.sh}; saveSpec(); buildShape(); });
+function markShapeButtons() { for (const b of document.querySelectorAll("#shapes button")) b.setAttribute("aria-pressed", b.dataset.sh === SPEC.kind); }
+const loadImg = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
+
+let shapeTok = 0;
+function scheduleShape() { const t = ++shapeTok; setTimeout(() => { if (t === shapeTok) buildShape(); }, 150); }
+async function buildShape() {
+  markShapeButtons();
+  const N = 256, c = document.createElement("canvas"); c.width = c.height = N;
+  const g = c.getContext("2d", {willReadFrequently: true});
+  let img = null, fit = null;
+  try {
+    if (SPEC.kind === "image") {
+      img = await loadImg(SPEC.data);
+      const k = Math.min(N * .78 / img.width, N * .78 / img.height), w = img.width * k, h = img.height * k;
+      const fx = (N - w) / 2, fy = (N - h) / 2;
+      g.drawImage(img, fx, fy, w, h);
+      fit = [fx / N - .5, fy / N - .5, w / N, h / N];
+    } else if (SPEC.kind === "draw") {
+      g.beginPath(); SPEC.pts.forEach(([x, yy], i) => i ? g.lineTo(x * N, yy * N) : g.moveTo(x * N, yy * N)); g.closePath();
+      g.fillStyle = "#fff"; g.fill(); g.lineWidth = 6; g.lineJoin = "round"; g.strokeStyle = "#fff"; g.stroke();
+    } else {
+      g.beginPath(); (SHAPES[SPEC.kind] || SHAPES.heart)[1](g); g.closePath(); g.fillStyle = "#fff"; g.fill();
+    }
+  } catch (e) { shapest("Das Bild konnte nicht geladen werden."); return; }
+  const d = g.getImageData(0, 0, N, N).data;
+  let mask = new Uint8Array(N * N), transp = 0;
+  let area = N * N;
+  if (fit) { const x0 = Math.ceil((fit[0] + .5) * N), y0 = Math.ceil((fit[1] + .5) * N), x1 = Math.floor((fit[0] + .5 + fit[2]) * N), y1 = Math.floor((fit[1] + .5 + fit[3]) * N);
+    area = Math.max(1, (x1 - x0) * (y1 - y0)); for (let yy = y0; yy < y1; yy++) for (let x = x0; x < x1; x++) if (d[(yy * N + x) * 4 + 3] < 200) transp++; }
+  else for (let i = 0; i < N * N; i++) if (d[i * 4 + 3] < 200) transp++;
+  if (!img || transp > area * .02) {
+    for (let i = 0; i < N * N; i++) mask[i] = d[i * 4 + 3] > 100 ? 1 : 0;
+  } else {
+    // kein Alpha: Hintergrundfarbe aus den Ecken schätzen
+    const ex0 = Math.ceil((fit[0] + .5) * N) + 1, ey0 = Math.ceil((fit[1] + .5) * N) + 1, ex1 = Math.floor((fit[0] + .5 + fit[2]) * N) - 2, ey1 = Math.floor((fit[1] + .5 + fit[3]) * N) - 2;
+    const cs = [ey0 * N + ex0, ey0 * N + ex1, ey1 * N + ex0, ey1 * N + ex1].map(i => [d[i * 4], d[i * 4 + 1], d[i * 4 + 2]]);
+    const bg = [0, 1, 2].map(j => cs.reduce((a, c2) => a + c2[j], 0) / 4);
+    for (let i = 0; i < N * N; i++) mask[i] = d[i * 4 + 3] > 100 && Math.abs(d[i * 4] - bg[0]) + Math.abs(d[i * 4 + 1] - bg[1]) + Math.abs(d[i * 4 + 2] - bg[2]) > 70 ? 1 : 0;
+    // Hintergrund auch im angezeigten Bild entfernen (weiche Kante)
+    const c2 = document.createElement("canvas"); c2.width = img.width; c2.height = img.height;
+    const g2 = c2.getContext("2d"); g2.drawImage(img, 0, 0);
+    const id = g2.getImageData(0, 0, c2.width, c2.height), q = id.data;
+    for (let i = 0; i < q.length; i += 4) { const dist = Math.abs(q[i] - bg[0]) + Math.abs(q[i + 1] - bg[1]) + Math.abs(q[i + 2] - bg[2]); if (dist < 90) q[i + 3] = Math.round(q[i + 3] * Math.max(0, (dist - 40) / 50)); }
+    g2.putImageData(id, 0, 0); img = c2;
+  }
+  for (let r = 0; r < S.sdil; r++) {   // Umriss nach außen erweitern
+    const o = new Uint8Array(N * N), diag = r % 2 === 1;
+    for (let yy = 1; yy < N - 1; yy++) for (let x = 1; x < N - 1; x++) {
+      const i = yy * N + x;
+      o[i] = mask[i] || mask[i - 1] || mask[i + 1] || mask[i - N] || mask[i + N] || (diag && (mask[i - N - 1] || mask[i - N + 1] || mask[i + N - 1] || mask[i + N + 1])) ? 1 : 0;
+    }
+    mask = o;
+  }
+  // größte zusammenhängende Fläche behalten
+  const lab = new Int32Array(N * N); let best = 0, bestLab = 0, cur = 0;
+  for (let i = 0; i < N * N; i++) if (mask[i] && !lab[i]) {
+    cur++; let size = 0; const st = [i]; lab[i] = cur;
+    while (st.length) { const q = st.pop(); size++; const qx = q % N, qy = (q / N) | 0;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const nx = qx + dx, ny = qy + dy; if (nx < 0 || ny < 0 || nx >= N || ny >= N) continue; const j = ny * N + nx; if (mask[j] && !lab[j]) { lab[j] = cur; st.push(j); } } }
+    if (size > best) { best = size; bestLab = cur; }
+  }
+  if (best < 30) { shapest("Keine Form erkannt. Nimm ein Bild mit transparentem oder einfarbigem Hintergrund."); return; }
+  const inside = (x, yy) => x >= 0 && yy >= 0 && x < N && yy < N && lab[yy * N + x] === bestLab;
+  // Umriss verfolgen (Moore-Nachbarschaft)
+  const D = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]];
+  let s0 = 0; while (lab[s0] !== bestLab) s0++;
+  let px = s0 % N, py = (s0 / N) | 0, bd = 4; const sx = px, sy = py, raw = [[px, py]];
+  for (let step = 0; step < N * N * 4; step++) {
+    let moved = false;
+    for (let k = 1; k <= 8; k++) {
+      const dd = (bd + k) % 8, nx = px + D[dd][0], ny = py + D[dd][1];
+      if (inside(nx, ny)) {
+        const pd = (bd + k - 1) % 8, bx = px + D[pd][0], by = py + D[pd][1];
+        px = nx; py = ny; bd = D.findIndex(v => v[0] === bx - px && v[1] === by - py); if (bd < 0) bd = 4;
+        moved = true; break;
+      }
+    }
+    if (!moved || (px === sx && py === sy)) break;
+    raw.push([px, py]);
+  }
+  let pts = raw.map(([x, yy]) => [x / N - .5, yy / N - .5]);
+  for (let pass = 0; pass < 3; pass++) {   // glätten
+    const L = pts.length, w = 3;
+    pts = pts.map((_, i) => { let ax = 0, ay = 0; for (let j = -w; j <= w; j++) { const q = pts[(i + j + L) % L]; ax += q[0]; ay += q[1]; } return [ax / (2 * w + 1), ay / (2 * w + 1)]; });
+  }
+  const L = pts.length, cxm = pts.reduce((a, p) => a + p[0], 0) / L, cym = pts.reduce((a, p) => a + p[1], 0) / L;
+  let si = 0, bs = 1e9;   // Startpunkt: oben in der Mitte
+  for (let i = 0; i < L; i++) if (pts[i][1] < cym) { const v = Math.abs(pts[i][0] - cxm); if (v < bs) { bs = v; si = i; } }
+  pts = pts.slice(si).concat(pts.slice(0, si));
+  if (pts[Math.min(5, L - 1)][0] < pts[0][0]) pts = [pts[0]].concat(pts.slice(1).reverse());
+  let len = 0; for (let i = 0; i < L; i++) { const a = pts[i], b = pts[(i + 1) % L]; len += Math.hypot(b[0] - a[0], b[1] - a[1]); }
+  SH = {pts, len, img, fit, cache: new Map(), cx: cxm, cy: cym};
+  shapest(SPEC.kind === "image" ? "Umriss erkannt. Mit „Abstand“ legst du fest, wie weit das Spektrum vom Bild weg ist." : "Form bereit.");
+}
+function shapeRes(m) {
+  if (SH.cache.has(m)) return SH.cache.get(m);
+  const p = SH.pts, L = p.length, cum = [0];
+  for (let i = 0; i < L; i++) { const a = p[i], b = p[(i + 1) % L]; cum.push(cum[i] + Math.hypot(b[0] - a[0], b[1] - a[1])); }
+  const tot = cum[L], R = []; let j = 0;
+  for (let i = 0; i < m; i++) {
+    const s = (i + .5) / m * tot; while (cum[j + 1] < s) j++;
+    const a = p[j], b = p[(j + 1) % L], f = (s - cum[j]) / Math.max(1e-9, cum[j + 1] - cum[j]);
+    R.push({x: a[0] + (b[0] - a[0]) * f, y: a[1] + (b[1] - a[1]) * f});
+  }
+  let dot = 0;
+  for (let i = 0; i < m; i++) {
+    const sp = Math.max(1, Math.round(m / 40)), a = R[(i - sp + m) % m], b = R[(i + sp) % m], tx = b.x - a.x, ty = b.y - a.y, l = Math.hypot(tx, ty) || 1;
+    R[i].nx = ty / l; R[i].ny = -tx / l; dot += R[i].nx * (R[i].x - SH.cx) + R[i].ny * (R[i].y - SH.cy);
+  }
+  if (dot < 0) for (const q of R) { q.nx = -q.nx; q.ny = -q.ny; }
+  SH.cache.set(m, R);
+  return R;
+}
+$("#img").addEventListener("change", async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const url = URL.createObjectURL(f), im = await loadImg(url); URL.revokeObjectURL(url);
+    const k = Math.min(1, 1024 / Math.max(im.width, im.height)), c = document.createElement("canvas");
+    c.width = Math.max(1, Math.round(im.width * k)); c.height = Math.max(1, Math.round(im.height * k));
+    c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+    SPEC = {kind: "image", data: c.toDataURL("image/png")}; saveSpec(); buildShape();
+  } catch (err) { shapest("Dieses Bild konnte nicht gelesen werden. Versuch PNG oder JPG."); }
+  e.target.value = "";
+});
+$("#smode").addEventListener("change", e => { S.smode = e.target.value; persist(); });
+$("#simg").addEventListener("change", e => { S.simg = e.target.checked; persist(); });
+$("#spulse").addEventListener("change", e => { S.spulse = e.target.checked; persist(); });
+// Zeichenfläche
+const padc = $("#padc"), pg = padc.getContext("2d"); let stroke = [], drawing = false;
+const padPos = e => { const r = padc.getBoundingClientRect(); return [Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (e.clientY - r.top) / r.height))]; };
+function padDraw() {
+  pg.clearRect(0, 0, 256, 256);
+  if (stroke.length < 2) return;
+  pg.beginPath(); stroke.forEach(([x, yy], i) => i ? pg.lineTo(x * 256, yy * 256) : pg.moveTo(x * 256, yy * 256));
+  pg.strokeStyle = "#ff5a4e"; pg.lineWidth = 4; pg.lineJoin = pg.lineCap = "round"; pg.stroke();
+}
+$("#drawbtn").addEventListener("click", () => { $("#pad").hidden = !$("#pad").hidden; });
+padc.addEventListener("pointerdown", e => { drawing = true; stroke = [padPos(e)]; padc.setPointerCapture(e.pointerId); padDraw(); });
+padc.addEventListener("pointermove", e => { if (!drawing) return; const p = padPos(e), q = stroke[stroke.length - 1]; if (Math.hypot(p[0] - q[0], p[1] - q[1]) > .006) { stroke.push(p); padDraw(); } });
+padc.addEventListener("pointerup", () => { drawing = false; });
+$("#padclr").addEventListener("click", () => { stroke = []; padDraw(); });
+$("#padok").addEventListener("click", () => {
+  if (stroke.length < 8) { shapest("Zeichne erst eine Form."); return; }
+  const step = Math.max(1, Math.floor(stroke.length / 300));
+  SPEC = {kind: "draw", pts: stroke.filter((_, i) => i % step === 0).map(([x, yy]) => [+x.toFixed(4), +yy.toFixed(4)])};
+  saveSpec(); buildShape(); $("#pad").hidden = true;
+});
+buildShape();
 
 // ---------------------------------------------------------------- Start
 syncKf();
