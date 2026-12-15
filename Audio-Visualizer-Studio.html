@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Audio Visualizer Studio</title>
-<meta name="claude:search" content="Audio-Spektrum-Visualizer und Audio-zu-Keyframes-Werkzeug für Final Cut Pro: Song hineinziehen, Style (Balken, Spiegel, reaktive Linie, Kreis, Spektrum um ein eigenes Bild, Logo oder eine gezeichnete Form, Welle), Farben und Glow mit Reglern einstellen und live zur Musik ansehen. Exportiert ein MP4-Video sowie FCPXML-Keyframes, mit denen Zoom, Wackeln, Drehung oder Effektstärke im Takt der Musik reagieren. Dunkles Studio-Layout mit großer Vorschau, ähnlich einem Music-Visualizer oder Audiogramm-Generator.">
+<meta name="claude:search" content="Audio-Spektrum-Visualizer und Audio-zu-Keyframes-Werkzeug für Final Cut Pro: Song hineinziehen, Style (Balken, Spiegel, reaktive Linie, Kreis, Spektrum um ein eigenes Bild, Logo oder eine gezeichnete Form als Balken, Linie oder Welle, Welle), Farben und Glow mit Reglern einstellen und live zur Musik ansehen. Exportiert ein MP4-Video sowie FCPXML-Keyframes, mit denen Zoom, Wackeln, Drehung oder Effektstärke im Takt der Musik reagieren. Dunkles Studio-Layout mit großer Vorschau, ähnlich einem Music-Visualizer oder Audiogramm-Generator.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap">
 <style>
@@ -132,7 +132,7 @@ select,.fld input[type=text]{min-height:44px;font-size:16px;background:var(--bg)
         <div class="actions" style="margin-top:4px"><button class="btn" id="padclr">Löschen</button><button class="btn pri" id="padok">Übernehmen</button></div>
       </div>
       <label class="fld" style="margin-top:10px">Darstellung
-        <select id="smode"><option value="bars">Balken um die Form</option><option value="line">Linie um die Form</option></select>
+        <select id="smode"><option value="bars">Balken um die Form</option><option value="line">Linie um die Form</option><option value="wave">Welle um die Form</option></select>
       </label>
       <label class="chk"><input type="checkbox" id="simg"> Bild bzw. Umriss in der Mitte zeigen</label>
       <label class="chk"><input type="checkbox" id="spulse"> Pulsiert mit dem Bass</label>
@@ -2185,7 +2185,7 @@ const LOOK = [
   ["ssize","Formgröße",.1,.8,.01,st=>st==="shape",v=>Math.round(v*100)+"%"],
   ["sdil","Abstand",0,24,1,st=>st==="shape",v=>v],
   ["line","Linie",1,16,.5,st=>st==="wave"||st==="line"||st==="shape",v=>v+"px"],
-  ["calm","Beruhigen",0,100,1,st=>st==="wave",v=>v+"%"],
+  ["calm","Beruhigen",0,100,1,st=>st==="wave"||st==="shape",v=>v+"%"],
   ["glow","Glow",0,2,.05,()=>true,v=>Math.round(v*100)+"%"],
 ];
 const REACT = [
@@ -2429,6 +2429,33 @@ function off(W, H) {
 }
 const filterOK = typeof document.createElement("canvas").getContext("2d").filter === "string";
 
+// Welle: optional tiefpassgefiltert, mit Oszilloskop-Trigger und geglätteter Amplitude.
+// Liefert pts Werte zwischen -1 und 1.
+function waveVals(t, pts) {
+    const cl = S.calm / 100, win = Math.round(SR * .04);
+    const Lb = 1 + Math.round(cl * cl * 600), TS = cl > .15 ? Math.round(SR * .02) : 0;
+    const nS = win + 2 * Lb + TS, c0 = Math.round(t * SR) - win / 2 - Lb - TS, seg = new Float32Array(nS);
+    if (T) for (let k = 0; k < nS; k++) { const q = c0 + k; seg[k] = q >= 0 && q < T.mono.length ? T.mono[q] : 0; }
+    const box = a => {
+      const ps = new Float64Array(nS + 1), o = new Float32Array(nS), h = Lb >> 1;
+      for (let k = 0; k < nS; k++) ps[k + 1] = ps[k] + a[k];
+      for (let k = 0; k < nS; k++) { const a0 = Math.max(0, k - h), a1 = Math.min(nS, k + h + 1); o[k] = (ps[a1] - ps[a0]) / (a1 - a0); }
+      return o;
+    };
+    const f = Lb > 2 ? box(box(seg)) : seg;
+    let st0 = Lb + TS;
+    if (TS) { let best = -1; for (let k = Lb + 1; k < Lb + TS; k++) if (f[k - 1] < 0 && f[k] >= 0 && f[k] - f[k - 1] > best) { best = f[k] - f[k - 1]; st0 = k; } }
+    const ys = new Float32Array(pts); let m = 0;
+    for (let j = 0; j < pts; j++) { const v = f[Math.min(nS - 1, st0 + Math.round(j / (pts - 1) * (win - 1)))]; ys[j] = v; m = Math.max(m, Math.abs(v)); }
+    const sensG = Math.pow(2, (S.sens - 50) / 25);
+    const fi = L ? Math.min(L.N - 1, Math.max(0, Math.floor(t * L.fps))) : 0;
+    const smooth = L && L.wamp ? L.wamp[fi] : 0, raw = T ? m * T.gain * sensG : 0;
+    const AMP = Math.min(1.2, raw * (1 - cl) + smooth * cl);
+    const out = new Float32Array(pts);
+    for (let j = 0; j < pts; j++) out[j] = Math.max(-1, Math.min(1, (m > 1e-6 ? ys[j] / m : 0) * AMP));
+    return out;
+}
+
 function render(ctx, W, H, lv, pk, t, bg) {
   const oc = off(W, H), g = oc.getContext("2d");
   g.clearRect(0, 0, W, H);
@@ -2483,7 +2510,13 @@ function render(ctx, W, H, lv, pk, t, bg) {
       const maxl = Math.min(W, H) * S.height * .6, off0 = H * .006, th = SH.len * sc / m * (1 - S.gap);
       const vals = i => lv[i < n ? i : m - 1 - i];
       const outline = () => { g.beginPath(); P.forEach((p, i) => i ? g.lineTo(cx + p.x * sc, y + p.y * sc) : g.moveTo(cx + p.x * sc, y + p.y * sc)); g.closePath(); };
-      if (S.smode === "line") {
+      if (S.smode === "wave") {
+        const mw = 720, PW = shapeRes(mw), half = mw / 2, V = waveVals(t, half + 1), aw = Math.min(W, H) * S.height * .45;
+        const Q = PW.map((p, i) => { const v = V[i < half ? i : mw - i]; const dd = off0 + aw * .5 * (1 + v); return [cx + p.x * sc + p.nx * dd, y + p.y * sc + p.ny * dd]; });
+        g.beginPath(); g.moveTo((Q[mw - 1][0] + Q[0][0]) / 2, (Q[mw - 1][1] + Q[0][1]) / 2);
+        for (let i = 0; i < mw; i++) { const a = Q[i], b2 = Q[(i + 1) % mw]; g.quadraticCurveTo(a[0], a[1], (a[0] + b2[0]) / 2, (a[1] + b2[1]) / 2); }
+        g.closePath(); g.lineWidth = S.line * H / 1080; g.lineJoin = g.lineCap = "round"; g.stroke();
+      } else if (S.smode === "line") {
         const Q = P.map((p, i) => { const d = off0 + Math.max(vals(i) * maxl, minh); return [cx + p.x * sc + p.nx * d, y + p.y * sc + p.ny * d]; });
         g.beginPath(); g.moveTo((Q[m - 1][0] + Q[0][0]) / 2, (Q[m - 1][1] + Q[0][1]) / 2);
         for (let i = 0; i < m; i++) { const a = Q[i], b = Q[(i + 1) % m]; g.quadraticCurveTo(a[0], a[1], (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); }
@@ -2509,30 +2542,11 @@ function render(ctx, W, H, lv, pk, t, bg) {
     }
     g.fill();
   } else {
-    // Welle: optional tiefpassgefiltert, mit Oszilloskop-Trigger und geglätteter Amplitude
-    const cl = S.calm / 100, pts = Math.round(400 - 300 * cl), win = Math.round(SR * .04), amp = H * S.height / 2;
-    const Lb = 1 + Math.round(cl * cl * 600), TS = cl > .15 ? Math.round(SR * .02) : 0;
-    const nS = win + 2 * Lb + TS, c0 = Math.round(t * SR) - win / 2 - Lb - TS, seg = new Float32Array(nS);
-    if (T) for (let k = 0; k < nS; k++) { const q = c0 + k; seg[k] = q >= 0 && q < T.mono.length ? T.mono[q] : 0; }
-    const box = a => {
-      const ps = new Float64Array(nS + 1), o = new Float32Array(nS), h = Lb >> 1;
-      for (let k = 0; k < nS; k++) ps[k + 1] = ps[k] + a[k];
-      for (let k = 0; k < nS; k++) { const a0 = Math.max(0, k - h), a1 = Math.min(nS, k + h + 1); o[k] = (ps[a1] - ps[a0]) / (a1 - a0); }
-      return o;
-    };
-    const f = Lb > 2 ? box(box(seg)) : seg;
-    let st0 = Lb + TS;
-    if (TS) { let best = -1; for (let k = Lb + 1; k < Lb + TS; k++) if (f[k - 1] < 0 && f[k] >= 0 && f[k] - f[k - 1] > best) { best = f[k] - f[k - 1]; st0 = k; } }
-    const ys = new Float32Array(pts); let m = 0;
-    for (let j = 0; j < pts; j++) { const v = f[Math.min(nS - 1, st0 + Math.round(j / (pts - 1) * (win - 1)))]; ys[j] = v; m = Math.max(m, Math.abs(v)); }
-    const sensG = Math.pow(2, (S.sens - 50) / 25);
-    const fi = L ? Math.min(L.N - 1, Math.max(0, Math.floor(t * L.fps))) : 0;
-    const smooth = L && L.wamp ? L.wamp[fi] : 0, raw = T ? m * T.gain * sensG : 0;
-    const AMP = Math.min(1.2, raw * (1 - cl) + smooth * cl);
+    const pts = Math.round(400 - 300 * S.calm / 100), V = waveVals(t, pts), amp = H * S.height / 2;
     const P = [];
     for (let j = 0; j < pts; j++) {
-      const taper = Math.sqrt(Math.sin(Math.PI * j / (pts - 1))), sv = m > 1e-6 ? ys[j] / m : 0;
-      P.push([x0 + span * j / (pts - 1), y - Math.max(-1, Math.min(1, sv * AMP)) * taper * amp]);
+      const taper = Math.sqrt(Math.sin(Math.PI * j / (pts - 1)));
+      P.push([x0 + span * j / (pts - 1), y - V[j] * taper * amp]);
     }
     g.moveTo(P[0][0], P[0][1]);
     for (let j = 1; j < pts - 1; j++) g.quadraticCurveTo(P[j][0], P[j][1], (P[j][0] + P[j + 1][0]) / 2, (P[j][1] + P[j + 1][1]) / 2);
