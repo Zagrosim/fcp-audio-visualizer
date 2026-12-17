@@ -2,14 +2,60 @@
 
 Zwei Wege, einen Audio-Spektrum-Visualizer für Final Cut Pro zu erzeugen:
 
-- **`web/index.html`**: Web-App ohne Code. Song reinziehen, Look mit Reglern einstellen, live ansehen und als MP4 exportieren (schwarzer oder grüner Hintergrund). In FCP dann Füllmethode „Negativ multiplizieren“ (Screen) bzw. Keyer.
-- **`visualizer.py`**: Kommandozeilen-Tool, das ProRes 4444 mit echtem Alpha-Kanal rendert (Anleitung unten).
+- **Audio Visualizer Studio**: App ohne Code. Song reinziehen, Look einstellen, live ansehen und als MP4 exportieren, dazu FCPXML-Keyframes, damit Effekte in Final Cut im Takt reagieren.
+- **`visualizer.py`**: Kommandozeilen-Tool, das ProRes 4444 mit echtem Alpha-Kanal rendert (Anleitung weiter unten).
+
+## Audio Visualizer Studio installieren
+
+### Windows 10 und 11
+
+1. [`windows/AudioVisualizerStudio-Setup.exe`](windows/AudioVisualizerStudio-Setup.exe) öffnen und rechts auf **Download raw file** klicken.
+2. Die Datei starten. Weil sie nicht signiert ist, zeigt Windows eventuell „Der Computer wurde durch Windows geschützt“: auf **Weitere Informationen** und dann **Trotzdem ausführen** klicken. Fragt dein Browser beim Download nach, auf **Behalten** klicken.
+3. Den Assistenten durchklicken. Danach liegt „Audio Visualizer Studio“ im Startmenü und auf dem Desktop.
+
+Die App läuft offline in einem eigenen Fenster über Microsoft Edge (auf jedem Windows 10 und 11 vorhanden, sonst Chrome). Administratorrechte sind nicht nötig. Deinstallieren geht über *Einstellungen → Apps*.
+
+Der Installer ist nur etwa 270 KB groß, deshalb muss er nicht in Teile aufgeteilt werden.
+
+### Mac, Linux oder ohne Installation
+
+[`Audio-Visualizer-Studio.html`](Audio-Visualizer-Studio.html) herunterladen und doppelklicken. Sie läuft in Chrome, Edge oder Safari komplett offline. `web/index.html` ist dieselbe App für claude.ai (lädt eine Bibliothek aus dem Netz).
+
+## Was die App kann
+
+**Styles:** Balken · Spiegel · Linie · Kreis · Form (Spektrum als Balken, Linie oder Welle um ein eigenes PNG, Logo oder eine gezeichnete Form) · Welle · **Vintage** (Oszilloskop grün, Röhrenmonitor bernstein, alter Film sepia oder eigene Farben, mit Messraster, Nachleuchten, Scanlines, Körnung und Flackern) · **Memo** (die gezeichnete Wellenform des ganzen Songs läuft am Abspielkopf vorbei, wie in einer Sprachmemo-App, mit Zeitleiste. Auch als Überblick über den ganzen Song.)
+
+**Premium-Optionen:**
+
+- Looks: 8 fertige Looks (Neon, Sprachmemo, Oszilloskop, Film 1950, Sonnenuntergang, Minimal, Aurora, Retro-TV) und eigene Looks speichern
+- Hintergrund: Schwarz, Grün (Keyer), eigene Farbe oder ein eigenes Bild (abdunkeln, weichzeichnen, pulsiert mit dem Bass)
+- Text: Titel und Untertitel mit 6 Schriften, Position, Farbe, Leuchten und Pulsieren
+- Partikel, die mit dem Bass schneller und größer werden
+- Beat-Zoom, wandernde Farben, drehender Kreis
+- Retro-Effekte: Filmkorn, Scanlines, Vignette
+- Fortschrittsbalken mit Zeit, oben oder unten
+
+**Final Cut Pro:** Das MP4 als verbundenen Clip über die Musik legen. Bei schwarzem Hintergrund Füllmethode *Negativ multiplizieren* (Screen), bei Grün den Effekt *Keyer*. Mit eigenem Hintergrundbild brauchst du keine Füllmethode.
+
+### Windows-Installer selbst bauen
+
+```bash
+python3 build_standalone.py pfad/zu/mp4-muxer.js
+```
+
+```bash
+bash windows/build.sh
+```
+
+Braucht NSIS 3 (`apt-get install nsis` oder `brew install makensis`) und für das Icon Pillow.
+
+## Python-Tool (ProRes mit Alpha)
 
 ![Styles](vorschau_styles.png)
 
 Styles: `bars` · `mirror` · `circle` · `wave`
 
-## Einmalige Installation (Mac, Terminal)
+### Einmalige Installation (Mac, Terminal)
 
 ```bash
 brew install ffmpeg python
@@ -21,7 +67,7 @@ pip3 install numpy pillow
 
 (Falls du Homebrew noch nicht hast: https://brew.sh)
 
-## Benutzung
+### Benutzung
 
 1. Exportiere in FCP die Audiospur (oder nimm direkt die Originaldatei: wav, mp3, m4a, aiff …).
 2. Rendere den Visualizer. Die `--fps` müssen zu deinem FCP-Projekt passen:
@@ -37,7 +83,7 @@ python3 visualizer.py song.wav --style bars --fps 25
 in FCP beide Clips markieren und *Clip → Clips synchronisieren* wählen, und anschließend das
 doppelte Audio stummschalten.
 
-### Erst eine Vorschau ansehen (dauert eine Sekunde)
+#### Erst eine Vorschau ansehen (dauert eine Sekunde)
 
 ```bash
 python3 visualizer.py song.wav --style circle --preview 42
@@ -46,7 +92,7 @@ python3 visualizer.py song.wav --style circle --preview 42
 Damit entsteht ein PNG-Standbild bei Sekunde 42. Probier damit Farben und Größen aus, bevor du
 den ganzen Song renderst.
 
-## Beispiele
+### Beispiele
 
 ```bash
 python3 visualizer.py song.wav --style circle --color1 "#ffd000" --color2 "#ff3b3b" --ring
@@ -72,7 +118,7 @@ Das erste Beispiel ist ein gelb-roter Kreis, das zweite mehr Balken für NTSC, d
 Wellenlinie mit starkem Glow, das vierte 4K mit 60 fps und das letzte ein Hochformat für
 Reels/TikTok.
 
-## Wichtige Optionen
+### Wichtige Optionen
 
 | Option | Bedeutung |
 |---|---|
@@ -92,7 +138,7 @@ Reels/TikTok.
 
 Alle Optionen zeigt dir `python3 visualizer.py --help`.
 
-## Gut zu wissen
+### Gut zu wissen
 
 - Die Datei ist ProRes 4444 mit Alpha und daher groß (etwa 1–2 GB pro Minute in 1080p). Das ist für
   FCP normal und läuft flüssig.
