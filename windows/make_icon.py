@@ -7,11 +7,11 @@ here = pathlib.Path(__file__).parent
 S = 1024
 k = S / 256
 img = Image.new("RGBA", (S, S), (0, 0, 0, 0))
-ImageDraw.Draw(img).rounded_rectangle([0, 0, S - 1, S - 1], radius=int(56 * k), fill=(17, 16, 20, 255))
+ImageDraw.Draw(img).rounded_rectangle([0, 0, S - 1, S - 1], radius=int(56 * k), fill=(58, 32, 18, 255))
 
-# Farbverlauf von Cyan nach Pink, nur dort sichtbar, wo die Balken sind
+# Farbverlauf von Senfgelb nach Rostrot, nur dort sichtbar, wo die Balken sind
 grad = Image.new("RGBA", (S, S))
-c1, c2 = (0, 229, 255), (255, 43, 214)
+c1, c2 = (240, 177, 60), (217, 80, 43)
 gd = ImageDraw.Draw(grad)
 for x in range(S):
     f = min(1, max(0, (x - 40 * k) / (176 * k)))
