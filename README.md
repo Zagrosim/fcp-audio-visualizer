@@ -2,7 +2,7 @@
 
 Zwei Wege, einen Audio-Spektrum-Visualizer für Final Cut Pro zu erzeugen:
 
-- **Audio Visualizer Studio**: App ohne Code. Song reinziehen, Look einstellen, live ansehen und als MP4 exportieren, dazu FCPXML-Keyframes, damit Effekte in Final Cut im Takt reagieren.
+- **Audio Visualizer Studio**: App ohne Code. Sprache oder Musik reinziehen, Look einstellen, live ansehen und als MP4 exportieren, dazu FCPXML-Keyframes, damit Effekte in Final Cut im Takt reagieren.
 - **`visualizer.py`**: Kommandozeilen-Tool, das ProRes 4444 mit echtem Alpha-Kanal rendert (Anleitung weiter unten).
 
 ## Audio Visualizer Studio installieren
@@ -15,7 +15,7 @@ Zwei Wege, einen Audio-Spektrum-Visualizer für Final Cut Pro zu erzeugen:
 
 Die App läuft offline in einem eigenen Fenster über Microsoft Edge (auf jedem Windows 10 und 11 vorhanden, sonst Chrome). Administratorrechte sind nicht nötig. Deinstallieren geht über *Einstellungen → Apps*.
 
-Der Installer ist nur etwa 270 KB groß, deshalb muss er nicht in Teile aufgeteilt werden.
+Der Installer ist nur etwa 400 KB groß, deshalb muss er nicht in Teile aufgeteilt werden.
 
 ### Mac, Linux oder ohne Installation
 
@@ -23,9 +23,15 @@ Der Installer ist nur etwa 270 KB groß, deshalb muss er nicht in Teile aufgetei
 
 ## Was die App kann
 
-**Styles:** Balken · Spiegel · Linie · Kreis · Form (Spektrum als Balken, Linie oder Welle um ein eigenes PNG, Logo oder eine gezeichnete Form) · Welle · **Vintage** (Oszilloskop grün, Röhrenmonitor bernstein, alter Film sepia oder eigene Farben, mit Messraster, Nachleuchten, Scanlines, Körnung und Flackern) · **Memo** (die gezeichnete Wellenform des ganzen Songs läuft am Abspielkopf vorbei, wie in einer Sprachmemo-App, mit Zeitleiste. Auch als Überblick über den ganzen Song.)
+**32 Styles** in drei Gruppen, mit Vorschaubildern:
 
-Dazu **Blob** · **Bänder** · **Gebirge** (3D-Linien mit Verlauf) · **Verlauf** (Spektrogramm) · **Raster** (Lampenfeld) · **Tunnel** · **VU-Meter** (Zeiger mit echten Pegeln links/rechts) · **Vinyl** (drehende Schallplatte).
+- **Einfach:** Balken, Spiegel, Linie, Welle, Stimme, Mini-Balken, Punktreihe, Pegel, Punkt, Ring, Saite, Fläche, Stufen
+- **Vintage:** Oszilloskop (auch Röhrenmonitor und alter Film), VU-Meter, Schallplatte, Kassette, Tonband, Radio, Röhrenauge, Lissajous, Papier, Lichtton
+- **Besonders:** Kreis, Form (um ein eigenes PNG, Logo oder eine gezeichnete Form), Memo, Blob, Bänder, Gebirge, Verlauf, Raster, Tunnel
+
+**Export** (Knopf oben rechts): MP4 (H.264 oder H.265), WebM (VP9), PNG-Folge als ZIP oder Einzelbild, beide auf Wunsch mit transparentem Hintergrund. Dazu Größe bis 4K oder eigene Maße, 23,976 bis 60 Bilder pro Sekunde, Qualität oder eigene Datenrate, Ausschnitt, Ein- und Ausblenden, Tonqualität und Dateiname. H.265 kann nicht jeder Browser.
+
+Die Beispielaufnahme ist eine Computerstimme (Piper, Stimme „Thorsten“, CC0).
 
 **Anpassen:**
 
@@ -33,7 +39,7 @@ Dazu **Blob** · **Bänder** · **Gebirge** (3D-Linien mit Verlauf) · **Verlauf
 - Farben: 2 oder 3 Farben, 5 Verlaufsarten inkl. Regenbogen, eigene Glow-Farbe und Glow-Größe
 - Form und Größe: Balkenform (gefüllt, LED, Punkte, Umriss, Spitzen), Anordnung (z. B. Bass in der Mitte), Breite, Lage, Größe, Drehung, Deckkraft, Glätten, Mindesthöhe, Spiegelung
 - Reaktion: Empfindlichkeit, Kontrast, Nachklingen, Frequenzbereich von/bis
-- Looks: 16 fertige Looks und eigene Looks speichern
+- Looks: 23 fertige Looks und eigene Looks speichern
 - Hintergrund: Schwarz, Grün (Keyer), eigene Farbe, Farbverlauf oder ein eigenes Bild
 - Text, Partikel (4 Richtungen, 4 Formen), Beat-Zoom, wandernde Farben, Dauerdrehung, Retro-Effekte, Fortschrittsbalken
 
@@ -44,7 +50,7 @@ Es werden immer nur Regler angezeigt, die im gewählten Style auch etwas bewirke
 ### Windows-Installer selbst bauen
 
 ```bash
-python3 build_standalone.py pfad/zu/mp4-muxer.js
+python3 build_standalone.py pfad/zu/mp4-muxer.js pfad/zu/webm-muxer.js
 ```
 
 ```bash
