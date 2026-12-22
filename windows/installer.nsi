@@ -7,7 +7,7 @@ Unicode true
 !define APPNAME "Audio Visualizer Studio"
 !define APPID "AudioVisualizerStudio"
 !ifndef VERSION
-  !define VERSION "2.2.0"
+  !define VERSION "2.3.0"
 !endif
 !define UNINSTKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APPID}"
 

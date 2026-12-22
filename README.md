@@ -23,10 +23,11 @@ Der Installer ist nur etwa 400 KB groß, deshalb muss er nicht in Teile aufgetei
 
 ## Was die App kann
 
-**32 Styles** in drei Gruppen, mit Vorschaubildern:
+**40 Styles** in vier Gruppen, mit Vorschaubildern:
 
 - **Einfach:** Balken, Spiegel, Linie, Welle, Stimme, Mini-Balken, Punktreihe, Pegel, Punkt, Ring, Saite, Fläche, Stufen
-- **Vintage:** Oszilloskop (auch Röhrenmonitor und alter Film), VU-Meter, Schallplatte, Kassette, Tonband, Radio, Röhrenauge, Lissajous, Papier, Lichtton
+- **Vintage:** Oszilloskop (auch Röhrenmonitor und alter Film), VU-Meter, Schallplatte, Tonband, Radio, Röhrenauge, Lissajous, Papier, Lichtton
+- **Kassetten:** Klassisch, 70er Streifen, Mixtape, Chrom, Transparent, Mikro, Umriss, Bandwelle, Schlicht. Dazu wahlweise eine einfache Welle, eine Linie oder Balken, über, auf oder unter der Kassette, mit eigener Beschriftung und Gehäusefarbe
 - **Besonders:** Kreis, Form (um ein eigenes PNG, Logo oder eine gezeichnete Form), Memo, Blob, Bänder, Gebirge, Verlauf, Raster, Tunnel
 
 **Export** (Knopf oben rechts): MP4 (H.264 oder H.265), WebM (VP9), PNG-Folge als ZIP oder Einzelbild, beide auf Wunsch mit transparentem Hintergrund. Dazu Größe bis 4K oder eigene Maße, 23,976 bis 60 Bilder pro Sekunde, Qualität oder eigene Datenrate, Ausschnitt, Ein- und Ausblenden, Tonqualität und Dateiname. H.265 kann nicht jeder Browser.
@@ -39,7 +40,7 @@ Die Beispielaufnahme ist eine Computerstimme (Piper, Stimme „Thorsten“, CC0)
 - Farben: 2 oder 3 Farben, 5 Verlaufsarten inkl. Regenbogen, eigene Glow-Farbe und Glow-Größe
 - Form und Größe: Balkenform (gefüllt, LED, Punkte, Umriss, Spitzen), Anordnung (z. B. Bass in der Mitte), Breite, Lage, Größe, Drehung, Deckkraft, Glätten, Mindesthöhe, Spiegelung
 - Reaktion: Empfindlichkeit, Kontrast, Nachklingen, Frequenzbereich von/bis
-- Looks: 23 fertige Looks und eigene Looks speichern
+- Looks: 25 fertige Looks und eigene Looks speichern
 - Hintergrund: Schwarz, Grün (Keyer), eigene Farbe, Farbverlauf oder ein eigenes Bild
 - Text, Partikel (4 Richtungen, 4 Formen), Beat-Zoom, wandernde Farben, Dauerdrehung, Retro-Effekte, Fortschrittsbalken
 

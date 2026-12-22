@@ -3,7 +3,7 @@
 # Vorher im Hauptordner die eigenständige HTML-Datei bauen: python3 build_standalone.py <mp4-muxer.js>
 set -euo pipefail
 cd "$(dirname "$0")"
-VERSION="${VERSION:-2.2.0}"
+VERSION="${VERSION:-2.3.0}"
 mkdir -p build
 cp ../Audio-Visualizer-Studio.html build/app.html
 [ -f app.ico ] || python3 make_icon.py

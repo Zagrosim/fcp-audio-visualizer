@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Audio Visualizer Studio</title>
-<meta name="claude:search" content="Audio-Visualizer für Sprache, Podcasts und Musik: Aufnahme hineinziehen, einen von 32 Styles wählen (einfache wie Balken, Linie, Stimme, Punkt, Ring; Vintage wie Oszilloskop, VU-Meter, Kassette, Tonband, Radio, Schallplatte; besondere wie Form um ein eigenes Bild, Blob, Tunnel), Farben, Text, Hintergrund und Effekte einstellen und als MP4, WebM, PNG-Folge mit Transparenz oder Einzelbild exportieren. Dazu FCPXML-Keyframes für Final Cut Pro. Dunkles Studio-Layout mit großer Vorschau.">
+<meta name="claude:search" content="Audio-Visualizer für Sprache, Podcasts und Musik: Aufnahme hineinziehen, einen von 40 Styles wählen (einfache wie Balken, Linie, Stimme, Punkt, Ring; Vintage wie Oszilloskop, VU-Meter, neun Kassetten, Tonband, Radio, Schallplatte; besondere wie Form um ein eigenes Bild, Blob, Tunnel), Farben, Text, Hintergrund und Effekte einstellen und als MP4, WebM, PNG-Folge mit Transparenz oder Einzelbild exportieren. Dazu FCPXML-Keyframes für Final Cut Pro. Dunkles Studio-Layout mit großer Vorschau.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap">
 <style>
@@ -42,8 +42,8 @@ aside{display:grid;gap:16px}
 section.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
 .seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .seg canvas{display:block;width:100%;aspect-ratio:16/9;border-radius:6px;background:#000;margin-bottom:4px}
-.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:10px}
-.tabs button{min-height:40px;border:0;border-bottom:2px solid var(--line);background:none;cursor:pointer;font-size:14px;font-weight:600;color:var(--mute)}
+.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:10px}
+.tabs button{min-height:40px;padding:0;border:0;border-bottom:2px solid var(--line);background:none;cursor:pointer;font-size:13px;font-weight:600;color:var(--mute)}
 .tabs button[aria-pressed=true]{border-color:var(--acc);color:var(--ink)}
 dialog{width:min(640px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:20px}
 dialog::backdrop{background:rgba(0,0,0,.6)}
@@ -183,6 +183,14 @@ details.card[open] summary::after{content:"–"}
       <label class="chk"><input type="checkbox" data-s="vgrid" id="vgrid"> Messraster</label>
       <label class="chk" data-if="tube"><input type="checkbox" data-s="vbg" id="vbg"> Getönter Röhren-Hintergrund</label>
       <label class="chk"><input type="checkbox" data-s="vfx" id="vfx"> Scanlines, Körnung und Flackern</label>
+    </section>
+    <section class="card" data-if="tape">
+      <h2>Kassette</h2>
+      <label class="fld">Dazu zeigen<select data-s="tw" id="tw"><option value="wave">Einfache Welle</option><option value="line">Einfache Linie</option><option value="bars">Balken</option><option value="none">Nichts, nur die Kassette</option></select></label>
+      <label class="fld" data-if="tpos" style="margin-top:8px">Wo<select data-s="twp" id="twp"><option value="over">Über der Kassette</option><option value="label">Auf der Kassette</option><option value="under">Unter der Kassette</option></select></label>
+      <label class="fld" data-if="ttxt" style="margin-top:8px">Beschriftung<input type="text" data-s="tptxt" id="tptxt" maxlength="28" placeholder="z. B. Sommer 84"></label>
+      <div data-if="tbody"><label class="chk"><input type="checkbox" data-s="tpown" id="tpown"> Eigene Gehäusefarbe</label>
+      <div class="colors" data-if="tpown"><input type="color" data-s="tpc" id="tpc" aria-label="Gehäusefarbe"><span class="note">Gehäuse</span></div></div>
     </section>
     <section class="card" id="memocard" hidden>
       <h2>Memo</h2>
@@ -401,12 +409,14 @@ const $ = s => document.querySelector(s);
 const FPS = {"23.976":[24000,1001],"24":[24,1],"25":[25,1],"29.97":[30000,1001],"30":[30,1],"50":[50,1],"59.94":[60000,1001],"60":[60,1]};
 const GROUPSTY = [
   ["Einfach", [["bars","Balken"],["mirror","Spiegel"],["line","Linie"],["wave","Welle"],["voice","Stimme"],["few","Mini-Balken"],["dotrow","Punktreihe"],["level","Pegel"],["pulse","Punkt"],["ringp","Ring"],["string","Saite"],["area","Fläche"],["steps","Stufen"]]],
-  ["Vintage", [["vintage","Oszilloskop"],["vu","VU-Meter"],["vinyl","Schallplatte"],["tape","Kassette"],["reel","Tonband"],["radio","Radio"],["eye","Röhrenauge"],["lissa","Lissajous"],["strip","Papier"],["film","Lichtton"]]],
+  ["Vintage", [["vintage","Oszilloskop"],["vu","VU-Meter"],["vinyl","Schallplatte"],["reel","Tonband"],["radio","Radio"],["eye","Röhrenauge"],["lissa","Lissajous"],["strip","Papier"],["film","Lichtton"]]],
+  ["Kassetten", [["tape","Klassisch"],["tpstripe","70er Streifen"],["tpmix","Mixtape"],["tpblack","Chrom"],["tpclear","Transparent"],["tpmicro","Mikro"],["tpline","Umriss"],["tpopen","Bandwelle"],["tpflat","Schlicht"]]],
   ["Besonders", [["circle","Kreis"],["shape","Form"],["memo","Memo"],["blob","Blob"],["ribbon","Bänder"],["ridge","Gebirge"],["spectro","Verlauf"],["dots","Raster"],["tunnel","Tunnel"]]],
 ];
+const isTape = st => st.startsWith("tp") || st === "tape";
 const STYLES = GROUPSTY.flatMap(x => x[1]);
 const PRESETS = [["#00e5ff","#ff2bd6"],["#ffd000","#ff3b3b"],["#7cffb2","#00b3ff"],["#ffffff","#ffffff"],["#ff8a00","#ffe600"],["#b388ff","#00e5ff"]];
-const DEF = {style:"bars",c1:"#00e5ff",c2:"#ff2bd6",bars:64,gap:.3,height:.35,ys:{bars:.85,mirror:.5,line:.75,circle:.5,shape:.5,wave:.5,vintage:.5,memo:.5,blob:.5,ribbon:.5,ridge:.78,spectro:.5,dots:.8,tunnel:.5,vu:.5,vinyl:.5,voice:.5,few:.5,dotrow:.55,level:.5,pulse:.5,ringp:.5,string:.5,area:.5,steps:.75,tape:.62,reel:.45,radio:.5,eye:.5,lissa:.5,strip:.5,film:.5},bgmode:"black",bgc:"#101018",bgc2:"#3a1050",c3on:false,c3:"#ffe600",gm:"lr",gcon:false,gc:"#ffffff",gsize:1,bshape:"solid",cdir:"out",order:"normal",smooth:0,floor:0,width:.8,px:0,vscale:1,vrot:0,alpha:1,refl:0,cnt:12,few:5,depth:2,xfmt:"mp4",xq:"0.25",xmb:20,xalpha:true,xin:"0",xout:"0",xakb:"192",fmin:35,fmax:16000,tcaps:false,tdx:0,tdy:0,pdir:"up",pshape:"dot",pgh:.007,bgdim:.35,bgblur:0,bgzoom:.3,ttitle:"",tsub:"",tfont:"grotesk",tsize:.07,tpos:"bottom",tcolor:"#ffffff",tpulse:false,tglow:true,pon:false,pcount:120,psize:2.5,pspeed:1,zoom:0,hue:0,spin:0,grain:0,scan:0,vign:0,prog:"off",ptime:true,vmode:"oszi",vgrid:true,vghost:.5,vbg:true,vfx:true,mview:"scroll",mwin:6,mhead:"#ff3b30",mtime:true,mdim:.35,ssize:.32,sdil:6,smode:"bars",simg:true,spulse:true,fill:true,lmirror:false,calm:40,k:{src:"bass",sens:50,gamma:2,rel:150,scale:true,smin:100,smax:112,shake:false,shk:2,rot:false,rmax:3,op:false,omin:0,omax:100,prev:false},round:1,radius:.18,line:4,glow:1,peaks:true,sens:50,gamma:1.6,release:180,size:"1920x1080",fps:"25",bg:"#000000",withAudio:true};
+const DEF = {style:"bars",c1:"#00e5ff",c2:"#ff2bd6",bars:64,gap:.3,height:.35,ys:{bars:.85,mirror:.5,line:.75,circle:.5,shape:.5,wave:.5,vintage:.5,memo:.5,blob:.5,ribbon:.5,ridge:.78,spectro:.5,dots:.8,tunnel:.5,vu:.5,vinyl:.5,voice:.5,few:.5,dotrow:.55,level:.5,pulse:.5,ringp:.5,string:.5,area:.5,steps:.75,tape:.6,tpstripe:.6,tpmix:.6,tpblack:.6,tpclear:.6,tpmicro:.6,tpline:.6,tpopen:.38,tpflat:.6,reel:.45,radio:.5,eye:.5,lissa:.5,strip:.5,film:.5},bgmode:"black",bgc:"#101018",bgc2:"#3a1050",c3on:false,c3:"#ffe600",gm:"lr",gcon:false,gc:"#ffffff",gsize:1,bshape:"solid",cdir:"out",order:"normal",smooth:0,floor:0,width:.8,px:0,vscale:1,vrot:0,alpha:1,refl:0,cnt:12,few:5,tw:"wave",twp:"over",tptxt:"",tpown:false,tpc:"#a8322a",depth:2,xfmt:"mp4",xq:"0.25",xmb:20,xalpha:true,xin:"0",xout:"0",xakb:"192",fmin:35,fmax:16000,tcaps:false,tdx:0,tdy:0,pdir:"up",pshape:"dot",pgh:.007,bgdim:.35,bgblur:0,bgzoom:.3,ttitle:"",tsub:"",tfont:"grotesk",tsize:.07,tpos:"bottom",tcolor:"#ffffff",tpulse:false,tglow:true,pon:false,pcount:120,psize:2.5,pspeed:1,zoom:0,hue:0,spin:0,grain:0,scan:0,vign:0,prog:"off",ptime:true,vmode:"oszi",vgrid:true,vghost:.5,vbg:true,vfx:true,mview:"scroll",mwin:6,mhead:"#ff3b30",mtime:true,mdim:.35,ssize:.32,sdil:6,smode:"bars",simg:true,spulse:true,fill:true,lmirror:false,calm:40,k:{src:"bass",sens:50,gamma:2,rel:150,scale:true,smin:100,smax:112,shake:false,shk:2,rot:false,rmax:3,op:false,omin:0,omax:100,prev:false},round:1,radius:.18,line:4,glow:1,peaks:true,sens:50,gamma:1.6,release:180,size:"1920x1080",fps:"25",bg:"#000000",withAudio:true};
 let S = structuredClone(DEF);
 const bgOf = () => S.bgmode === "green" ? "#00ff00" : S.bgmode === "custom" || S.bgmode === "grad" ? S.bgc : "#000000";
 try { const s = JSON.parse(localStorage.getItem("fcpviz-v1") || "null"); if (s) { S = {...S, ...s, ys:{...DEF.ys, ...(s.ys||{})}, k:{...DEF.k, ...(s.k||{})}}; if (!("bgmode" in s) && s.bg === "#00ff00") S.bgmode = "green"; if (!("fmin" in s)) S.k.prev = false; } } catch(e) {}
@@ -416,22 +426,22 @@ const persist = () => { try { localStorage.setItem("fcpviz-v1", JSON.stringify(S
 // Slider-Definitionen: [key, Label, min, max, step, sichtbar(style), Anzeige]
 const ROUND = ["circle","blob","tunnel","vinyl","pulse","ringp","eye"];
 const FIXW = [...ROUND, "shape", "lissa"], NOGRAD = ["vu","radio"];
-const isSpec = st => ["bars","mirror","line","circle","blob","ridge","spectro","dots","tunnel","vinyl","area","steps","tape"].includes(st) || st === "shape" && S.smode !== "wave";
+const isSpec = st => ["bars","mirror","line","circle","blob","ridge","spectro","dots","tunnel","vinyl","area","steps"].includes(st) || isTape(st) && S.tw !== "wave" && S.tw !== "none" || st === "shape" && S.smode !== "wave";
 const P100 = v => Math.round(v * 100) + "%";
 const LOOK = [
   ["bars","Anzahl",8,128,1,st=>isSpec(st)||["memo","voice"].includes(st),v=>v],
   ["few","Anzahl",3,15,1,st=>["few","dotrow"].includes(st),v=>v],
-  ["gap","Lücke",0,.8,.01,st=>["bars","mirror","circle","memo","spectro","dots","vinyl","voice","few","dotrow","tape"].includes(st)||st==="shape"&&S.smode==="bars",P100],
-  ["height","Höhe",.05,.9,.01,st=>!["vu","radio","eye"].includes(st),P100],
+  ["gap","Lücke",0,.8,.01,st=>["bars","mirror","circle","memo","spectro","dots","vinyl","voice","few","dotrow"].includes(st)||isTape(st)&&S.tw==="bars"||st==="shape"&&S.smode==="bars",P100],
+  ["height","Höhe",.05,.9,.01,st=>!["vu","radio","eye"].includes(st)&&!(isTape(st)&&S.tw==="none"),P100],
   ["width","Breite",.2,1,.01,st=>!FIXW.includes(st),P100],
-  ["round","Rundung",0,1,.05,st=>["bars","mirror","memo","voice","few","level","tape"].includes(st)&&(!["bars","mirror"].includes(st)||S.bshape!=="dots"),P100],
+  ["round","Rundung",0,1,.05,st=>(["bars","mirror","memo","voice","few","level"].includes(st)||isTape(st)&&S.tw==="bars")&&(!["bars","mirror"].includes(st)||S.bshape!=="dots"),P100],
   ["radius","Kreisgröße",.05,.4,.01,st=>ROUND.includes(st),P100],
   ["ssize","Formgröße",.1,.8,.01,st=>st==="shape",P100],
   ["sdil","Abstand",0,24,1,st=>st==="shape",v=>v],
-  ["line","Linienstärke",1,16,.5,st=>["wave","line","vintage","ribbon","ridge","tunnel","blob","vu","ringp","string","steps","reel","radio","lissa","strip"].includes(st)||st==="shape"&&S.smode!=="bars"||["bars","mirror"].includes(st)&&S.bshape==="outline",v=>v+"px"],
+  ["line","Linienstärke",1,16,.5,st=>["wave","line","vintage","ribbon","ridge","tunnel","blob","vu","ringp","string","steps","reel","radio","lissa","strip","tpline"].includes(st)||isTape(st)&&["wave","line"].includes(S.tw)||st==="shape"&&S.smode!=="bars"||["bars","mirror"].includes(st)&&S.bshape==="outline",v=>v+"px"],
   ["cnt","Ebenen",3,40,1,st=>["ribbon","ridge","tunnel"].includes(st),v=>v],
   ["depth","Zeitfenster",.5,8,.25,st=>["ridge","spectro","tunnel","voice","strip","film"].includes(st),v=>v+" s"],
-  ["calm","Beruhigen",0,100,1,st=>["wave","vintage","reel"].includes(st)||st==="shape"&&S.smode==="wave",v=>v+"%"],
+  ["calm","Beruhigen",0,100,1,st=>["wave","vintage","reel"].includes(st)||isTape(st)&&S.tw==="wave"||st==="shape"&&S.smode==="wave",v=>v+"%"],
   ["smooth","Glätten",0,8,1,isSpec,v=>v],
   ["floor","Mindesthöhe",0,.4,.01,isSpec,P100],
   ["refl","Spiegelung",0,1,.05,st=>["bars","line","dots","ridge","steps"].includes(st),P100],
@@ -446,7 +456,7 @@ const LOOK = [
 const REACT = [
   ["sens","Empfindlich",0,100,1,()=>true,v=>v],
   ["gamma","Kontrast",.6,3,.05,()=>true,v=>(+v).toFixed(1)],
-  ["release","Nachklingen",40,600,10,st=>!["memo","voice","strip","film","vu"].includes(st),v=>v+"ms"],
+  ["release","Nachklingen",40,600,10,st=>!["memo","voice","strip","film","vu"].includes(st)&&!(isTape(st)&&S.tw==="none"),v=>v+"ms"],
   ["fmin","Ab Frequenz",20,400,5,st=>isSpec(st)||["few","dotrow"].includes(st),v=>v+"Hz"],
   ["fmax","Bis Frequenz",1000,20000,250,st=>isSpec(st)||["few","dotrow"].includes(st),v=>(v/1000).toFixed(1)+"k"],
 ];
@@ -484,6 +494,7 @@ const IF = {
   barst: () => ["bars","mirror"].includes(S.style), circ: () => ["circle","vinyl"].includes(S.style), spec: () => isSpec(S.style),
   bgi: () => !!BGI, nobgi: () => !BGI, bgcol: () => !BGI && ["custom","grad"].includes(S.bgmode), bggrad: () => S.bgmode === "grad",
   text: () => !!(S.ttitle || S.tsub), notext: () => !(S.ttitle || S.tsub), pon: () => S.pon, prog: () => S.prog !== "off",
+  tape: () => isTape(S.style), tpos: () => S.style !== "tpopen" && S.tw !== "none", tbody: () => !["tpline","tpclear"].includes(S.style), tpown: () => S.tpown, ttxt: () => S.style !== "tpclear",
   xmov: () => S.xfmt !== "png", xvid: () => ["mp4","hevc","webm"].includes(S.xfmt), xmbit: () => S.xq === "mbit", xpng: () => ["png","seq"].includes(S.xfmt), xaud: () => S.withAudio && S.xfmt !== "seq",
 };
 function syncVis() {
@@ -1178,28 +1189,73 @@ function render(ctx, W, H, lv, pk, t, bg) {
     const path = () => { g.beginPath(); g.moveTo(x0, y); for (const q of P) g.lineTo(q[0], q[1]); g.lineTo(x0 + span, y); };
     if (S.fill) { path(); g.closePath(); g.globalAlpha = .28; g.fill(); g.globalAlpha = 1; }
     path(); g.lineWidth = S.line * px1; g.lineJoin = "miter"; g.stroke();
-  } else if (st === "tape") {
-    // Kassette: Spulen drehen sich, das Band wandert mit der Zeit von links nach rechts, Balken wachsen aus der Oberkante
-    const w = Math.min(span, H * .86), h = w * .62, x = W / 2 - w / 2, top = y - h / 2, p = songDur() ? Math.min(1, t / songDur()) : 0;
-    const bs = w * .9 / n, bw = Math.max(1, bs * (1 - S.gap));
-    for (let i = 0; i < n; i++) { const bh = Math.max(minh, lv[i] * H * S.height * .75); rr(x + w * .05 + i * bs + (bs - bw) / 2, top - H * .012 - bh, bw, bh, Math.min(bw, bh) / 2 * S.round); }
-    g.fill();
-    post.push([c => {
-      const box = (a, b, ww, hh, r, f) => { c.fillStyle = f; c.beginPath(); c.roundRect ? c.roundRect(a, b, ww, hh, r) : c.rect(a, b, ww, hh); c.fill(); };
-      box(x, top, w, h, w * .03, "#26242b"); box(x + w * .06, top + h * .07, w * .88, h * .62, w * .02, "#efe4cc");
-      const lg = addS(c.createLinearGradient(x, 0, x + w, 0), stops); box(x + w * .06, top + h * .3, w * .88, h * .28, 0, lg);
-      c.fillStyle = "#3a332b"; c.fillRect(x + w * .14, top + h * .2, w * .72, Math.max(1, h * .008)); c.font = `700 ${Math.round(h * .08)}px Georgia, serif`; c.textBaseline = "middle"; c.fillText("A", x + w * .085, top + h * .17);
-      box(x + w * .2, top + h * .31, w * .6, h * .26, h * .13, "#17151a");
-      c.save(); c.beginPath(); c.roundRect ? c.roundRect(x + w * .2, top + h * .31, w * .6, h * .26, h * .13) : c.rect(x + w * .2, top + h * .31, w * .6, h * .26); c.clip();
-      for (const [cx, q] of [[x + w * .3, 1 - p], [x + w * .7, p]]) {
-        c.fillStyle = "#4a3426"; c.beginPath(); c.arc(cx, top + h * .44, h * (.13 + .16 * q), 0, 2 * Math.PI); c.fill();
-        c.save(); c.translate(cx, top + h * .44); c.rotate(-t * (2.6 - q)); c.fillStyle = "#f4efe4"; c.beginPath(); c.arc(0, 0, h * .1, 0, 2 * Math.PI); c.fill(); c.fillStyle = "#17151a"; c.beginPath(); c.arc(0, 0, h * .062, 0, 2 * Math.PI); c.fill();
-        c.fillStyle = "#f4efe4"; for (let k = 0; k < 6; k++) { c.rotate(Math.PI / 3); c.fillRect(-h * .009, h * .036, h * .018, h * .035); } c.restore();
+  } else if (isTape(st)) {
+    // Kassetten: Spulen drehen sich, das Band wandert mit der Zeit von links nach rechts
+    const micro = st === "tpmicro", w = Math.min(span, H * (micro ? .62 : .8)), h = w * (micro ? .66 : .62), x = W / 2 - w / 2, p = songDur() ? Math.min(1, t / songDur()) : 0;
+    const open = st === "tpopen", pos = open ? "under" : S.twp, onL = pos === "label", lw = S.line * px1, outline = st === "tpline";
+    const top = y - h / 2 - (open || S.tw !== "none" && pos === "over" ? 0 : pos === "under" && S.tw !== "none" ? mn0 * .2 : mn0 * .1);   // Platz lassen, wo die Welle ist
+    const amp = onL ? Math.min(h * .13, h * S.height * .16) : mn0 * S.height * (open ? .4 : .32), ww = onL ? w * .8 : span, wx = W / 2 - ww / 2;
+    const wy = onL ? top + h * (micro ? .83 : .19) : pos === "over" ? top - mn0 * .03 - amp : top + h + mn0 * .05 + amp;
+    // die Welle, Linie oder Balken
+    g.lineJoin = g.lineCap = "round"; g.lineWidth = lw; let ends = null;
+    if (S.tw === "wave") {
+      const pts = Math.round(400 - 300 * S.calm / 100), V = waveVals(t, pts), Q = V.length ? Array.from(V, (v, i) => [wx + ww * i / (pts - 1), wy - v * Math.sqrt(Math.sin(Math.PI * i / (pts - 1))) * amp]) : [];
+      smoothPath(Q, false); g.stroke(); ends = [Q[0], Q[pts - 1]];
+    } else if (S.tw === "line") {
+      const b = wy + amp * .7, Q = [[wx, b]]; for (let i = 0; i < n; i++) Q.push([wx + ww * (i + .5) / n, b - lv[i] * amp * 1.7 * Math.min(1, i / 3, (n - 1 - i) / 3)]); Q.push([wx + ww, b]);
+      smoothPath(Q, false); g.stroke(); ends = [Q[0], Q[n + 1]];
+    } else if (S.tw === "bars") {
+      const bs = ww / n, bw = Math.max(1, bs * (1 - S.gap)); for (let i = 0; i < n; i++) { const q = Math.max(minh, lv[i] * amp * 2); rr(wx + i * bs + (bs - bw) / 2, wy - q / 2, bw, q, Math.min(bw, q) / 2 * S.round); }
+      g.fill();
+    }
+    const reels = micro ? [[.29, .4], [.71, .4]] : [[.3, .44], [.7, .44]], hub = h * (micro ? .12 : .1), pack = q => h * (micro ? .15 + .13 * q : st === "tpclear" ? .14 + .2 * q : .13 + .16 * q);
+    const win = micro ? [.1, .1, .8, .6, .06] : [.2, .31, .6, .26, .13], wr = [x + w * win[0], top + h * win[1], w * win[2], h * win[3], h * win[4]];
+    const rp = (c, a, b, q, e, r) => { c.beginPath(); c.roundRect ? c.roundRect(a, b, q, e, r) : c.rect(a, b, q, e); };
+    const txt = S.tptxt, hand = '"Segoe Print","Bradley Hand","Segoe Script","Comic Sans MS",cursive';
+    if (outline) {
+      // nur Leuchtlinien
+      g.beginPath(); rr(x, top, w, h, w * .03); g.stroke(); g.lineWidth = lw * .7;
+      g.beginPath(); rr(x + w * .06, top + h * .07, w * .88, h * .62, w * .02); g.stroke(); g.beginPath(); rr(...wr); g.stroke();
+      g.beginPath(); g.moveTo(x + w * .2, top + h); g.lineTo(x + w * .24, top + h * .78); g.lineTo(x + w * .76, top + h * .78); g.lineTo(x + w * .8, top + h); g.stroke();
+      reels.forEach(([a, b]) => { const cx = x + w * a, cy = top + h * b; g.beginPath(); g.arc(cx, cy, hub, 0, 2 * Math.PI); g.stroke(); g.beginPath(); for (let k = 0; k < 6; k++) { const q = -t * 2.2 + k * Math.PI / 3; g.moveTo(cx + Math.cos(q) * hub * .45, cy + Math.sin(q) * hub * .45); g.lineTo(cx + Math.cos(q) * hub * .8, cy + Math.sin(q) * hub * .8); } g.stroke(); });
+      if (txt && !onL) { g.font = `600 ${Math.round(h * .09)}px ${hand}`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(txt, W / 2, top + h * .19, w * .8); }
+    } else post.push([c => {
+      const box = (a, b, q, e, r, f) => { c.fillStyle = f; rp(c, a, b, q, e, r); c.fill(); };
+      const lg = addS(c.createLinearGradient(x, 0, x + w, 0), stops), base = {tape: "#26242b", tpstripe: "#e6d8bb", tpmix: "#c9c4ba", tpblack: "#0e0e11", tpmicro: "#3a3f47", tpopen: "#2b2320", tpflat: "#1d1c22"}[st];
+      if (open) {                       // Band läuft unten aus der Kassette in die Welle
+        c.strokeStyle = "#7a5238"; c.lineWidth = lw; c.lineCap = "round"; const by = top + h, E = ends || [[wx, wy], [wx + ww, wy]];
+        [[x + w * .3, E[0], -1], [x + w * .7, E[1], 1]].forEach(([a, e, d]) => { c.beginPath(); c.moveTo(a, by - h * .05); c.bezierCurveTo(a, by + mn0 * .1, e[0] + d * mn0 * .09, by - mn0 * .02, e[0], e[1]); c.stroke(); });
       }
+      if (st === "tpclear") { box(x, top, w, h, w * .03, "rgba(170,205,235,.13)"); c.strokeStyle = "rgba(215,235,255,.6)"; c.lineWidth = Math.max(1, h * .008); rp(c, x, top, w, h, w * .03); c.stroke(); }
+      else { box(x, top, w, h, w * .03, S.tpown ? S.tpc : base); c.strokeStyle = "rgba(255,255,255,.16)"; c.lineWidth = Math.max(1, h * .006); rp(c, x, top, w, h, w * .03); c.stroke(); }
+      let ink = "#3a332b", ly = .185;
+      const L0 = [x + w * .06, top + h * .07, w * .88, h * .62, w * .02];
+      if (st === "tape" || open) { box(...L0, "#efe4cc"); box(L0[0], top + h * .3, L0[2], h * .28, 0, lg); }
+      else if (st === "tpstripe") { box(...L0, "#fbf3df"); [[.29, .1], [.41, .075], [.505, .05], [.575, .03]].forEach(([a, e]) => box(L0[0], top + h * a, L0[2], h * e, 0, lg)); }
+      else if (st === "tpmix") { box(...L0, "#fdfcf7"); c.fillStyle = "rgba(90,130,200,.35)"; for (const a of [.24, .62, .665]) c.fillRect(L0[0], top + h * a, L0[2], Math.max(1, h * .005)); box(L0[0], top + h * .07, L0[2], h * .035, 0, lg); ink = "#1f3c88"; }
+      else if (st === "tpblack") { box(...L0, "#1a1a1f"); c.strokeStyle = "#b9b3a5"; c.lineWidth = Math.max(1, h * .006); rp(c, ...L0); c.stroke(); box(L0[0] + w * .03, top + h * .62, L0[2] - w * .06, h * .02, 0, lg); ink = "#d9d4c6"; }
+      else if (st === "tpflat") { box(L0[0], top + h * .29, L0[2], h * .3, w * .02, lg); ink = "#f1eee8"; }
+      else if (micro) { ink = "#e9e6de"; ly = .84; box(x + w * .1, top + h * .94, w * .8, h * .018, 0, lg); }
+      if (st !== "tpclear" && !onL) {
+        c.fillStyle = ink; c.textBaseline = "middle"; c.textAlign = "left";
+        if (!micro) { c.font = `700 ${Math.round(h * .08)}px Georgia, serif`; c.fillText("A", x + w * .09, top + h * ly); }
+        if (txt) { c.font = `600 ${Math.round(h * .1)}px ${hand}`; c.textAlign = "center"; c.fillText(txt, W / 2, top + h * ly, w * .7); }
+        else if (st === "tape" || st === "tpmix" || open) c.fillRect(x + w * .15, top + h * .22, w * .7, Math.max(1, h * .006));
+        if (st === "tpblack") { c.font = `600 ${Math.round(h * .05)}px Inter, Arial, sans-serif`; c.textAlign = "right"; c.fillText("90 min", x + w * .92, top + h * .655 - h * .08); }
+      }
+      if (st !== "tpclear") box(...wr, micro ? "#14161a" : "#17151a");
+      c.save(); if (st !== "tpclear") { rp(c, ...wr); c.clip(); }
+      reels.forEach(([a, b], i) => {
+        const q = i ? p : 1 - p, cx = x + w * a, cy = top + h * b; c.fillStyle = "#4a3426"; c.beginPath(); c.arc(cx, cy, pack(q), 0, 2 * Math.PI); c.fill();
+        c.save(); c.translate(cx, cy); c.rotate(-t * (2.6 - q)); c.fillStyle = "#f4efe4"; c.beginPath(); c.arc(0, 0, hub, 0, 2 * Math.PI); c.fill(); c.fillStyle = "#17151a"; c.beginPath(); c.arc(0, 0, hub * .62, 0, 2 * Math.PI); c.fill();
+        c.fillStyle = "#f4efe4"; for (let k = 0; k < 6; k++) { c.rotate(Math.PI / 3); c.fillRect(-hub * .09, hub * .36, hub * .18, hub * .35); } c.restore();
+      });
       c.restore();
-      c.fillStyle = "#1b1a1f"; c.beginPath(); c.moveTo(x + w * .2, top + h); c.lineTo(x + w * .24, top + h * .78); c.lineTo(x + w * .76, top + h * .78); c.lineTo(x + w * .8, top + h); c.fill();
-      c.fillStyle = "#0a0a0c"; for (const u of [.3, .4, .6, .7]) { c.beginPath(); c.arc(x + w * u, top + h * .9, h * .025, 0, 2 * Math.PI); c.fill(); }
-      c.fillStyle = "#5a5762"; for (const [a, b] of [[.03, .05], [.97, .05], [.03, .95], [.97, .95]]) { c.beginPath(); c.arc(x + w * a, top + h * b, h * .014, 0, 2 * Math.PI); c.fill(); }
+      if (micro || st === "tpflat") return;
+      c.fillStyle = st === "tpclear" ? "rgba(170,205,235,.2)" : "rgba(0,0,0,.32)"; c.beginPath(); c.moveTo(x + w * .2, top + h); c.lineTo(x + w * .24, top + h * .78); c.lineTo(x + w * .76, top + h * .78); c.lineTo(x + w * .8, top + h); c.fill();
+      if (st === "tpclear") { c.strokeStyle = "#6b4a34"; c.lineWidth = Math.max(1, h * .012); c.beginPath(); c.moveTo(x + w * .3 - pack(1 - p), top + h * .44); c.lineTo(x + w * .06, top + h * .93); c.lineTo(x + w * .94, top + h * .93); c.lineTo(x + w * .7 + pack(p), top + h * .44); c.stroke(); }
+      c.fillStyle = "rgba(0,0,0,.75)"; for (const u of [.3, .4, .6, .7]) { c.beginPath(); c.arc(x + w * u, top + h * .9, h * .022, 0, 2 * Math.PI); c.fill(); }
+      c.fillStyle = "rgba(140,136,130,.8)"; for (const [a, b] of [[.03, .05], [.97, .05], [.03, .95], [.97, .95]]) { c.beginPath(); c.arc(x + w * a, top + h * b, h * .014, 0, 2 * Math.PI); c.fill(); }
     }, true]);
   } else if (st === "reel") {
     // Tonband: zwei Spulen, dazwischen läuft das Band als Welle
@@ -2080,7 +2136,7 @@ $("#padok").addEventListener("click", () => {
 buildShape();
 
 // ---------------------------------------------------------------- Looks und Hintergrundbild
-const KEEP = ["xfmt","xq","xmb","xalpha","xin","xout","xakb","size","fps","withAudio","k","bg","ttitle","tsub","style","c1","c2","sens","gamma","release","fmin","fmax","ssize","sdil","smode","simg","spulse","bgmode","bgc","bgc2","bgdim","bgblur","bgzoom"];
+const KEEP = ["xfmt","xq","xmb","xalpha","xin","xout","xakb","size","fps","withAudio","k","bg","ttitle","tsub","tptxt","style","c1","c2","sens","gamma","release","fmin","fmax","ssize","sdil","smode","simg","spulse","bgmode","bgc","bgc2","bgdim","bgblur","bgzoom"];
 const LOOKBASE = Object.fromEntries(Object.entries(DEF).filter(([k]) => !KEEP.includes(k)));
 const BUILTIN = [
   ["Neon", {style:"bars", c1:"#00e5ff", c2:"#ff2bd6", glow:1.3, pon:true, pcount:80, zoom:.3}],
@@ -2101,13 +2157,15 @@ const BUILTIN = [
   ["Schlicht weiß", {style:"voice", c1:"#ffffff", c2:"#ffffff", glow:0, bars:48, gap:.45}],
   ["Assistent", {style:"few", c1:"#4da3ff", c2:"#b06bff", glow:.5, few:5, gap:.4, height:.4}],
   ["Ein Punkt", {style:"pulse", c1:"#ff5a4e", gm:"solid", glow:.6, radius:.12}],
-  ["Mixtape", {style:"tape", c1:"#ff8a3c", c2:"#ffd35c", c3on:true, c3:"#e8483f", glow:.4, grain:.2}],
+  ["Neon-Tape", {style:"tpline", c1:"#ff2bd6", c2:"#00e5ff", glow:1.6, line:4, tw:"wave", calm:60}],
+  ["Roadtrip", {style:"tpstripe", c1:"#e4572e", c2:"#2a9d8f", c3on:true, c3:"#f3a712", glow:.3, tw:"line", grain:.2, vign:.3}],
+  ["Mixtape", {style:"tpmix", c1:"#ff8a3c", c2:"#ffd35c", c3on:true, c3:"#e8483f", glow:.4, grain:.2}],
   ["Röhrenradio", {style:"radio", c1:"#ffcf7a", c2:"#ff4b2b", glow:1.2, grain:.2, vign:.5}],
   ["Katzenauge", {style:"eye", c1:"#7dffb0", c2:"#1fbf63", glow:1.4, radius:.25}],
   ["Messschreiber", {style:"strip", c1:"#b3261e", c2:"#b3261e", glow:0, line:3, depth:4, height:.4}],
   ["Plattenteller", {style:"vinyl", c1:"#ff8a00", c2:"#ff2b6a", radius:.27, height:.3, glow:.8}],
 ];
-const NOLOOK = ["xfmt","xq","xmb","xalpha","xin","xout","xakb", "size", "fps", "withAudio", "k", "bg", "ttitle", "tsub"];
+const NOLOOK = ["xfmt","xq","xmb","xalpha","xin","xout","xakb", "size", "fps", "withAudio", "k", "bg", "ttitle", "tsub", "tptxt"];
 const myLooks = () => { try { return JSON.parse(localStorage.getItem("fcpviz-looks") || "{}") || {}; } catch (e) { return {}; } };
 const lookst = t => { $("#lookst").textContent = t || ""; };
 // Rückgängig für Looks, Zufall und Zurücksetzen
@@ -2132,7 +2190,7 @@ $("#rnd").addEventListener("click", () => {
   snapS(); const r = Math.random, pick = a => a[Math.floor(r() * a.length)], hsl = (h, l) => hueRot(l > .5 ? "#ff5a5a" : "#ff2b2b", h), h = r() * 360, d = 40 + r() * 140;
   Object.assign(S, structuredClone(LOOKBASE), {style: pick(STYLES)[0], c1: hsl(h, r()), c2: hsl(h + d, r()), c3: hsl(h + d / 2, r()), c3on: r() < .35,
     gm: pick(["lr", "lr", "tb", "rad", "rainbow"]), bars: pick([32, 48, 64, 96]), gap: +(.1 + r() * .5).toFixed(2), height: +(.25 + r() * .3).toFixed(2), round: pick([0, .5, 1]), glow: +(.4 + r() * 1.2).toFixed(2), gsize: +(.6 + r() * 2).toFixed(1),
-    bshape: pick(["solid", "solid", "led", "dots", "outline", "tip"]), order: pick(["normal", "normal", "center", "edges"]), cdir: pick(["out", "both", "in"]), smooth: pick([0, 0, 1, 3]), cnt: 8 + Math.floor(r() * 20), line: 2 + Math.floor(r() * 6),
+    tw: pick(["wave", "wave", "line", "bars"]), twp: pick(["over", "over", "label", "under"]), bshape: pick(["solid", "solid", "led", "dots", "outline", "tip"]), order: pick(["normal", "normal", "center", "edges"]), cdir: pick(["out", "both", "in"]), smooth: pick([0, 0, 1, 3]), cnt: 8 + Math.floor(r() * 20), line: 2 + Math.floor(r() * 6),
     vmode: pick(["oszi", "roehre", "film", "eigen"]), pon: r() < .4, pdir: pick(["up", "down", "side", "out"]), pshape: pick(["dot", "star", "square", "ring"]), zoom: pick([0, .3, .6]), hue: pick([0, 0, 15, 40])});
   refresh(); toolst("Zufalls-Look: " + STYLES.find(x => x[0] === S.style)[1] + ". Nochmal klicken für den nächsten.");
 });
