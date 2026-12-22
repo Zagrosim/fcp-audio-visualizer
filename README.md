@@ -25,15 +25,19 @@ Der Installer ist nur etwa 270 KB groß, deshalb muss er nicht in Teile aufgetei
 
 **Styles:** Balken · Spiegel · Linie · Kreis · Form (Spektrum als Balken, Linie oder Welle um ein eigenes PNG, Logo oder eine gezeichnete Form) · Welle · **Vintage** (Oszilloskop grün, Röhrenmonitor bernstein, alter Film sepia oder eigene Farben, mit Messraster, Nachleuchten, Scanlines, Körnung und Flackern) · **Memo** (die gezeichnete Wellenform des ganzen Songs läuft am Abspielkopf vorbei, wie in einer Sprachmemo-App, mit Zeitleiste. Auch als Überblick über den ganzen Song.)
 
-**Premium-Optionen:**
+Dazu **Blob** · **Bänder** · **Gebirge** (3D-Linien mit Verlauf) · **Verlauf** (Spektrogramm) · **Raster** (Lampenfeld) · **Tunnel** · **VU-Meter** (Zeiger mit echten Pegeln links/rechts) · **Vinyl** (drehende Schallplatte).
 
-- Looks: 8 fertige Looks (Neon, Sprachmemo, Oszilloskop, Film 1950, Sonnenuntergang, Minimal, Aurora, Retro-TV) und eigene Looks speichern
-- Hintergrund: Schwarz, Grün (Keyer), eigene Farbe oder ein eigenes Bild (abdunkeln, weichzeichnen, pulsiert mit dem Bass)
-- Text: Titel und Untertitel mit 6 Schriften, Position, Farbe, Leuchten und Pulsieren
-- Partikel, die mit dem Bass schneller und größer werden
-- Beat-Zoom, wandernde Farben, drehender Kreis
-- Retro-Effekte: Filmkorn, Scanlines, Vignette
-- Fortschrittsbalken mit Zeit, oben oder unten
+**Anpassen:**
+
+- Knöpfe: Zufall, Rückgängig, Zurücksetzen und „Nur die Wellen, alles andere aus“. Doppelklick auf einen Reglernamen setzt ihn zurück.
+- Farben: 2 oder 3 Farben, 5 Verlaufsarten inkl. Regenbogen, eigene Glow-Farbe und Glow-Größe
+- Form und Größe: Balkenform (gefüllt, LED, Punkte, Umriss, Spitzen), Anordnung (z. B. Bass in der Mitte), Breite, Lage, Größe, Drehung, Deckkraft, Glätten, Mindesthöhe, Spiegelung
+- Reaktion: Empfindlichkeit, Kontrast, Nachklingen, Frequenzbereich von/bis
+- Looks: 16 fertige Looks und eigene Looks speichern
+- Hintergrund: Schwarz, Grün (Keyer), eigene Farbe, Farbverlauf oder ein eigenes Bild
+- Text, Partikel (4 Richtungen, 4 Formen), Beat-Zoom, wandernde Farben, Dauerdrehung, Retro-Effekte, Fortschrittsbalken
+
+Es werden immer nur Regler angezeigt, die im gewählten Style auch etwas bewirken.
 
 **Final Cut Pro:** Das MP4 als verbundenen Clip über die Musik legen. Bei schwarzem Hintergrund Füllmethode *Negativ multiplizieren* (Screen), bei Grün den Effekt *Keyer*. Mit eigenem Hintergrundbild brauchst du keine Füllmethode.
 

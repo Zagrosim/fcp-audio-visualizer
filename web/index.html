@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Audio Visualizer Studio</title>
-<meta name="claude:search" content="Audio-Spektrum-Visualizer und Audio-zu-Keyframes-Werkzeug für Final Cut Pro: Song hineinziehen, Style (Balken, Spiegel, reaktive Linie, Kreis, Spektrum um ein eigenes Bild, Logo oder eine gezeichnete Form als Balken, Linie oder Welle, Welle, Vintage-Oszilloskop, Sprachmemo-Wellenform mit Abspielkopf), Farben, Glow, Looks, Hintergrundbild, Text, Partikel und Retro-Effekte mit Reglern einstellen und live zur Musik ansehen. Exportiert ein MP4-Video sowie FCPXML-Keyframes, mit denen Zoom, Wackeln, Drehung oder Effektstärke im Takt der Musik reagieren. Dunkles Studio-Layout mit großer Vorschau, ähnlich einem Music-Visualizer oder Audiogramm-Generator.">
+<meta name="claude:search" content="Audio-Spektrum-Visualizer und Audio-zu-Keyframes-Werkzeug für Final Cut Pro: Song hineinziehen, Style (Balken, Spiegel, reaktive Linie, Kreis, Spektrum um ein eigenes Bild, Logo oder eine gezeichnete Form als Balken, Linie oder Welle, Welle, Vintage-Oszilloskop, Sprachmemo-Wellenform mit Abspielkopf, Blob, Bänder, Gebirge, Spektrogramm-Verlauf, Lampenraster, Tunnel, VU-Meter, Schallplatte), Farben, Glow, Looks, Hintergrundbild, Text, Partikel und Retro-Effekte mit Reglern einstellen und live zur Musik ansehen. Exportiert ein MP4-Video sowie FCPXML-Keyframes, mit denen Zoom, Wackeln, Drehung oder Effektstärke im Takt der Musik reagieren. Dunkles Studio-Layout mit großer Vorschau, ähnlich einem Music-Visualizer oder Audiogramm-Generator.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap">
 <style>
@@ -87,6 +87,9 @@ details.card[open] summary::after{content:"–"}
 .looks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 .looks .btn{padding:0 8px;font-size:14px}
 @media(min-width:901px){main>div:first-child{position:sticky;top:12px}}
+.tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px}
+.tools .btn{padding:0 6px;font-size:14px}
+.row label{cursor:pointer}
 .howto{padding:24px max(3vw,16px) 40px;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:20px}
 .howto div{font-size:15px;color:var(--mute)}
 .howto strong{display:block;color:var(--ink);font-size:17px;margin-bottom:4px;font-family:"Space Grotesk",Inter,sans-serif}
@@ -128,6 +131,13 @@ details.card[open] summary::after{content:"–"}
     <section class="card">
       <h2>Style</h2>
       <div class="seg" id="styles"></div>
+      <div class="tools">
+        <button class="btn" id="rnd">Zufall</button>
+        <button class="btn" id="undo" disabled>Rückgängig</button>
+        <button class="btn" id="reset">Zurücksetzen</button>
+      </div>
+      <button class="btn" id="pure" style="width:100%;margin-top:6px;font-size:14px">Nur die Wellen, alles andere aus</button>
+      <p class="note" id="toolst" style="margin:8px 0 0">Doppelklick auf einen Reglernamen setzt ihn auf den Standard zurück.</p>
     </section>
     <section class="card" id="shapecard" hidden>
       <h2>Form</h2>
@@ -160,7 +170,7 @@ details.card[open] summary::after{content:"–"}
       </label>
       <div id="sl-vint" style="margin-top:6px"></div>
       <label class="chk"><input type="checkbox" data-s="vgrid" id="vgrid"> Messraster</label>
-      <label class="chk"><input type="checkbox" data-s="vbg" id="vbg"> Getönter Röhren-Hintergrund</label>
+      <label class="chk" data-if="tube"><input type="checkbox" data-s="vbg" id="vbg"> Getönter Röhren-Hintergrund</label>
       <label class="chk"><input type="checkbox" data-s="vfx" id="vfx"> Scanlines, Körnung und Flackern</label>
     </section>
     <section class="card" id="memocard" hidden>
@@ -180,9 +190,29 @@ details.card[open] summary::after{content:"–"}
         <input type="color" id="c2" aria-label="Farbe 2">
         <span id="sws" style="display:contents"></span>
       </div>
+      <label class="chk" data-if="grad"><input type="checkbox" data-s="c3on" id="c3on"> Dritte Farbe in der Mitte</label>
+      <div class="colors" data-if="c3on"><input type="color" data-s="c3" id="c3" aria-label="Dritte Farbe"><span class="note">Mittlere Farbe</span></div>
+      <label class="fld" data-if="grad">Farbverlauf
+        <select data-s="gm" id="gm"><option value="lr">Entlang der Welle</option><option value="tb">Von unten nach oben</option><option value="rad">Von innen nach außen</option><option value="solid">Nur Farbe 1</option><option value="rainbow">Regenbogen</option></select>
+      </label>
+      <p class="note" data-if="vpal">Diese Vintage-Variante hat feste Farben. Wählst du oben eine Farbe, wechselt sie auf „Eigene Farben“.</p>
+      <label class="chk"><input type="checkbox" data-s="gcon" id="gcon"> Eigene Glow-Farbe</label>
+      <div class="colors" data-if="gcon"><input type="color" data-s="gc" id="gc" aria-label="Glow-Farbe"><span class="note">Glow-Farbe</span></div>
+    </section>
+    <section class="card">
+      <h2>Form und Größe</h2>
+      <label class="fld" data-if="barst">Balkenform
+        <select data-s="bshape" id="bshape"><option value="solid">Gefüllt</option><option value="led">LED-Segmente</option><option value="dots">Punkte</option><option value="outline">Nur Umriss</option><option value="tip">Nur Spitzen</option></select>
+      </label>
+      <label class="fld" data-if="circ">Richtung
+        <select data-s="cdir" id="cdir"><option value="out">Nach außen</option><option value="in">Nach innen</option><option value="both">Beide Seiten</option></select>
+      </label>
+      <label class="fld" data-if="spec">Anordnung
+        <select data-s="order" id="order"><option value="normal">Bass zuerst</option><option value="reverse">Höhen zuerst</option><option value="center">Bass in der Mitte</option><option value="edges">Bass außen</option></select>
+      </label>
       <div id="sl-look"></div>
       <label class="chk" id="k-peaks"><input type="checkbox" id="peaks"> Fallende Kappen</label>
-      <label class="chk" id="k-fill"><input type="checkbox" id="fill"> Fläche unter der Linie füllen</label>
+      <label class="chk" id="k-fill"><input type="checkbox" id="fill"> Fläche füllen</label>
       <label class="chk" id="k-lmirror"><input type="checkbox" id="lmirror"> Linie spiegeln (oben und unten)</label>
     </section>
     <section class="card">
@@ -202,19 +232,25 @@ details.card[open] summary::after{content:"–"}
       </div>
       <p class="note" id="lookst"></p>
     </details>
-    <details class="card">
+    <details class="card" id="d-bg" open>
       <summary><span>Hintergrund<span class="prem">Premium</span></span></summary>
-      <div class="actions" style="margin-top:0">
+      <label class="fld" data-if="nobgi">Farbe
+        <select data-s="bgmode" id="bgmode"><option value="black">Schwarz (für Final Cut)</option><option value="green">Grün (Keyer)</option><option value="custom">Eigene Farbe</option><option value="grad">Farbverlauf</option></select>
+      </label>
+      <div class="colors" data-if="bgcol" style="margin:10px 0 0"><input type="color" data-s="bgc" id="bgc" aria-label="Hintergrundfarbe"><input type="color" data-s="bgc2" id="bgc2" data-if="bggrad" aria-label="Zweite Hintergrundfarbe"><span class="note">Hintergrundfarbe</span></div>
+      <div class="actions">
         <label class="btn" for="bgimg">Bild wählen<input id="bgimg" type="file" accept="image/*" hidden></label>
-        <button class="btn" id="bgrm">Entfernen</button>
+        <button class="btn" id="bgrm" data-if="bgi">Entfernen</button>
       </div>
       <div id="sl-bg" style="margin-top:8px"></div>
-      <p class="note" id="bgst">Die Hintergrundfarbe stellst du beim Export ein. Mit Hintergrundbild brauchst du in Final Cut keine Füllmethode.</p>
+      <p class="note" id="bgst">Für nur die Wellen in Final Cut: Schwarz lassen und dort die Füllmethode „Negativ multiplizieren“ wählen.</p>
     </details>
     <details class="card">
       <summary><span>Text<span class="prem">Premium</span></span></summary>
       <label class="fld">Titel<input type="text" data-s="ttitle" id="ttitle" maxlength="80" placeholder="z. B. Songtitel"></label>
       <label class="fld" style="margin-top:8px">Untertitel<input type="text" data-s="tsub" id="tsub" maxlength="80" placeholder="z. B. Künstler"></label>
+      <p class="note" data-if="notext">Sobald du einen Titel oder Untertitel eingibst, erscheinen hier Schrift, Größe, Farbe und Position.</p>
+      <div data-if="text">
       <div class="grid2" style="margin-top:8px">
         <label class="fld">Schrift
           <select data-s="tfont" id="tfont"><option value="grotesk">Grotesk</option><option value="clean">Klar</option><option value="serif">Serif</option><option value="mono">Schreibmaschine</option><option value="impact">Plakativ</option><option value="script">Handschrift</option></select>
@@ -227,11 +263,19 @@ details.card[open] summary::after{content:"–"}
       <div class="colors" style="margin:6px 0 0"><input type="color" data-s="tcolor" id="tcolor" aria-label="Textfarbe"><span class="note">Textfarbe</span></div>
       <label class="chk"><input type="checkbox" data-s="tglow" id="tglow"> Text leuchtet</label>
       <label class="chk"><input type="checkbox" data-s="tpulse" id="tpulse"> Text pulsiert mit dem Bass</label>
+      <label class="chk"><input type="checkbox" data-s="tcaps" id="tcaps"> Großbuchstaben</label>
+      </div>
     </details>
     <details class="card">
       <summary><span>Partikel<span class="prem">Premium</span></span></summary>
       <label class="chk"><input type="checkbox" data-s="pon" id="pon"> Partikel einschalten</label>
+      <div data-if="pon">
+      <div class="grid2">
+        <label class="fld">Richtung<select data-s="pdir" id="pdir"><option value="up">Nach oben</option><option value="down">Nach unten</option><option value="side">Zur Seite</option><option value="out">Aus der Mitte</option></select></label>
+        <label class="fld">Form<select data-s="pshape" id="pshape"><option value="dot">Punkt</option><option value="star">Stern</option><option value="square">Quadrat</option><option value="ring">Ring</option></select></label>
+      </div>
       <div id="sl-part"></div>
+      </div>
     </details>
     <details class="card">
       <summary><span>Bewegung und Farbe<span class="prem">Premium</span></span></summary>
@@ -246,7 +290,8 @@ details.card[open] summary::after{content:"–"}
       <label class="fld">Anzeigen
         <select data-s="prog" id="prog"><option value="off">Aus</option><option value="bottom">Unten</option><option value="top">Oben</option></select>
       </label>
-      <label class="chk"><input type="checkbox" data-s="ptime" id="ptime"> Zeit anzeigen</label>
+      <div data-if="prog"><div id="sl-prog"></div>
+      <label class="chk"><input type="checkbox" data-s="ptime" id="ptime"> Zeit anzeigen</label></div>
     </details>
     <section class="card">
       <h2>Export</h2>
@@ -266,13 +311,6 @@ details.card[open] summary::after{content:"–"}
             <option>30</option><option>50</option><option>59.94</option><option>60</option>
           </select>
         </label>
-        <label class="fld">Hintergrund
-          <select data-s="bgmode" id="bgmode">
-            <option value="black">Schwarz</option>
-            <option value="green">Grün (Keyer)</option>
-            <option value="custom">Eigene Farbe</option>
-          </select>
-        </label>
         <label class="fld">Bereich
           <select id="range">
             <option value="all">Ganzer Song</option>
@@ -280,7 +318,6 @@ details.card[open] summary::after{content:"–"}
           </select>
         </label>
       </div>
-      <div class="colors" id="bgcrow" style="margin:10px 0 0"><input type="color" data-s="bgc" id="bgc" aria-label="Hintergrundfarbe"><span class="note">Eigene Hintergrundfarbe</span></div>
       <div class="grid2" id="part" style="margin-top:10px;display:none">
         <label class="fld">Von (m:ss)<input type="text" id="from" value="0:00" inputmode="decimal"></label>
         <label class="fld">Bis (m:ss)<input type="text" id="to" value="0:10" inputmode="decimal"></label>
@@ -357,41 +394,60 @@ details.card[open] summary::after{content:"–"}
 {
 const $ = s => document.querySelector(s);
 const FPS = {"23.976":[24000,1001],"24":[24,1],"25":[25,1],"29.97":[30000,1001],"30":[30,1],"50":[50,1],"59.94":[60000,1001],"60":[60,1]};
-const STYLES = [["bars","Balken"],["mirror","Spiegel"],["line","Linie"],["circle","Kreis"],["shape","Form"],["wave","Welle"],["vintage","Vintage"],["memo","Memo"]];
+const STYLES = [["bars","Balken"],["mirror","Spiegel"],["line","Linie"],["circle","Kreis"],["shape","Form"],["wave","Welle"],["vintage","Vintage"],["memo","Memo"],["blob","Blob"],["ribbon","Bänder"],["ridge","Gebirge"],["spectro","Verlauf"],["dots","Raster"],["tunnel","Tunnel"],["vu","VU-Meter"],["vinyl","Vinyl"]];
 const PRESETS = [["#00e5ff","#ff2bd6"],["#ffd000","#ff3b3b"],["#7cffb2","#00b3ff"],["#ffffff","#ffffff"],["#ff8a00","#ffe600"],["#b388ff","#00e5ff"]];
-const DEF = {style:"bars",c1:"#00e5ff",c2:"#ff2bd6",bars:64,gap:.3,height:.35,ys:{bars:.85,mirror:.5,line:.75,circle:.5,shape:.5,wave:.5,vintage:.5,memo:.5},bgmode:"black",bgc:"#101018",bgdim:.35,bgblur:0,bgzoom:.3,ttitle:"",tsub:"",tfont:"grotesk",tsize:.07,tpos:"bottom",tcolor:"#ffffff",tpulse:false,tglow:true,pon:false,pcount:120,psize:2.5,pspeed:1,zoom:0,hue:0,spin:0,grain:0,scan:0,vign:0,prog:"off",ptime:true,vmode:"oszi",vgrid:true,vghost:.5,vbg:true,vfx:true,mview:"scroll",mwin:6,mhead:"#ff3b30",mtime:true,mdim:.35,ssize:.32,sdil:6,smode:"bars",simg:true,spulse:true,fill:true,lmirror:false,calm:40,k:{src:"bass",sens:50,gamma:2,rel:150,scale:true,smin:100,smax:112,shake:false,shk:2,rot:false,rmax:3,op:false,omin:0,omax:100,prev:true},round:1,radius:.18,line:4,glow:1,peaks:true,sens:50,gamma:1.6,release:180,size:"1920x1080",fps:"25",bg:"#000000",withAudio:true};
+const DEF = {style:"bars",c1:"#00e5ff",c2:"#ff2bd6",bars:64,gap:.3,height:.35,ys:{bars:.85,mirror:.5,line:.75,circle:.5,shape:.5,wave:.5,vintage:.5,memo:.5,blob:.5,ribbon:.5,ridge:.78,spectro:.5,dots:.8,tunnel:.5,vu:.5,vinyl:.5},bgmode:"black",bgc:"#101018",bgc2:"#3a1050",c3on:false,c3:"#ffe600",gm:"lr",gcon:false,gc:"#ffffff",gsize:1,bshape:"solid",cdir:"out",order:"normal",smooth:0,floor:0,width:.8,px:0,vscale:1,vrot:0,alpha:1,refl:0,cnt:12,depth:2,fmin:35,fmax:16000,tcaps:false,tdx:0,tdy:0,pdir:"up",pshape:"dot",pgh:.007,bgdim:.35,bgblur:0,bgzoom:.3,ttitle:"",tsub:"",tfont:"grotesk",tsize:.07,tpos:"bottom",tcolor:"#ffffff",tpulse:false,tglow:true,pon:false,pcount:120,psize:2.5,pspeed:1,zoom:0,hue:0,spin:0,grain:0,scan:0,vign:0,prog:"off",ptime:true,vmode:"oszi",vgrid:true,vghost:.5,vbg:true,vfx:true,mview:"scroll",mwin:6,mhead:"#ff3b30",mtime:true,mdim:.35,ssize:.32,sdil:6,smode:"bars",simg:true,spulse:true,fill:true,lmirror:false,calm:40,k:{src:"bass",sens:50,gamma:2,rel:150,scale:true,smin:100,smax:112,shake:false,shk:2,rot:false,rmax:3,op:false,omin:0,omax:100,prev:false},round:1,radius:.18,line:4,glow:1,peaks:true,sens:50,gamma:1.6,release:180,size:"1920x1080",fps:"25",bg:"#000000",withAudio:true};
 let S = structuredClone(DEF);
-try { const s = JSON.parse(localStorage.getItem("fcpviz-v1") || "null"); if (s) { S = {...S, ...s, ys:{...DEF.ys, ...(s.ys||{})}, k:{...DEF.k, ...(s.k||{})}}; if (!("bgmode" in s) && s.bg === "#00ff00") S.bgmode = "green"; } } catch(e) {}
-S.bg = S.bgmode === "green" ? "#00ff00" : S.bgmode === "custom" ? S.bgc : "#000000";
+const bgOf = () => S.bgmode === "green" ? "#00ff00" : S.bgmode === "custom" || S.bgmode === "grad" ? S.bgc : "#000000";
+try { const s = JSON.parse(localStorage.getItem("fcpviz-v1") || "null"); if (s) { S = {...S, ...s, ys:{...DEF.ys, ...(s.ys||{})}, k:{...DEF.k, ...(s.k||{})}}; if (!("bgmode" in s) && s.bg === "#00ff00") S.bgmode = "green"; if (!("fmin" in s)) S.k.prev = false; } } catch(e) {}
+S.bg = bgOf();
 const persist = () => { try { localStorage.setItem("fcpviz-v1", JSON.stringify(S)); } catch(e) {} };
 
 // Slider-Definitionen: [key, Label, min, max, step, sichtbar(style), Anzeige]
+const ROUND = ["circle","blob","tunnel","vinyl"];
+const isSpec = st => ["bars","mirror","line","circle","blob","ridge","spectro","dots","tunnel","vinyl"].includes(st) || st === "shape" && S.smode !== "wave";
+const P100 = v => Math.round(v * 100) + "%";
 const LOOK = [
-  ["bars","Balken",8,128,1,st=>st!=="wave"&&st!=="vintage",v=>v],
-  ["gap","Abstand",0,.8,.01,st=>!["wave","line","vintage"].includes(st),v=>Math.round(v*100)+"%"],
-  ["height","Höhe",.05,.6,.01,()=>true,v=>Math.round(v*100)+"%"],
-  ["y","Position",.1,.95,.01,()=>true,v=>Math.round(v*100)+"%"],
-  ["round","Rundung",0,1,.05,st=>st==="bars"||st==="mirror"||st==="memo",v=>Math.round(v*100)+"%"],
-  ["radius","Kreisgröße",.05,.4,.01,st=>st==="circle",v=>Math.round(v*100)+"%"],
-  ["ssize","Formgröße",.1,.8,.01,st=>st==="shape",v=>Math.round(v*100)+"%"],
+  ["bars","Anzahl",8,128,1,st=>isSpec(st)||st==="memo",v=>v],
+  ["gap","Lücke",0,.8,.01,st=>["bars","mirror","circle","memo","spectro","dots","vinyl"].includes(st)||st==="shape"&&S.smode==="bars",P100],
+  ["height","Höhe",.05,.9,.01,st=>st!=="vu",P100],
+  ["width","Breite",.2,1,.01,st=>!ROUND.includes(st)&&st!=="shape",P100],
+  ["round","Rundung",0,1,.05,st=>["bars","mirror","memo"].includes(st)&&(st==="memo"||S.bshape!=="dots"),P100],
+  ["radius","Kreisgröße",.05,.4,.01,st=>ROUND.includes(st),P100],
+  ["ssize","Formgröße",.1,.8,.01,st=>st==="shape",P100],
   ["sdil","Abstand",0,24,1,st=>st==="shape",v=>v],
-  ["line","Linie",1,16,.5,st=>["wave","line","shape","vintage"].includes(st),v=>v+"px"],
-  ["calm","Beruhigen",0,100,1,st=>["wave","shape","vintage"].includes(st),v=>v+"%"],
-  ["glow","Glow",0,2,.05,()=>true,v=>Math.round(v*100)+"%"],
+  ["line","Linienstärke",1,16,.5,st=>["wave","line","vintage","ribbon","ridge","tunnel","blob","vu"].includes(st)||st==="shape"&&S.smode!=="bars"||["bars","mirror"].includes(st)&&S.bshape==="outline",v=>v+"px"],
+  ["cnt","Ebenen",3,40,1,st=>["ribbon","ridge","tunnel"].includes(st),v=>v],
+  ["depth","Zeitfenster",.5,8,.25,st=>["ridge","spectro","tunnel"].includes(st),v=>v+" s"],
+  ["calm","Beruhigen",0,100,1,st=>["wave","vintage"].includes(st)||st==="shape"&&S.smode==="wave",v=>v+"%"],
+  ["smooth","Glätten",0,8,1,isSpec,v=>v],
+  ["floor","Mindesthöhe",0,.4,.01,isSpec,P100],
+  ["refl","Spiegelung",0,1,.05,st=>["bars","line","dots","ridge"].includes(st),P100],
+  ["px","Links/Rechts",-.5,.5,.01,()=>true,P100],
+  ["y","Oben/Unten",.05,.95,.01,()=>true,P100],
+  ["vscale","Größe",.3,2,.01,()=>true,P100],
+  ["vrot","Drehung",-180,180,1,()=>true,v=>v+"°"],
+  ["alpha","Deckkraft",.1,1,.05,()=>true,P100],
+  ["glow","Glow",0,2,.05,()=>true,P100],
+  ["gsize","Glow-Größe",.2,4,.1,()=>S.glow>0,P100],
 ];
 const REACT = [
   ["sens","Empfindlich",0,100,1,()=>true,v=>v],
   ["gamma","Kontrast",.6,3,.05,()=>true,v=>(+v).toFixed(1)],
-  ["release","Nachklingen",40,600,10,()=>true,v=>v+"ms"],
+  ["release","Nachklingen",40,600,10,st=>st!=="memo",v=>v+"ms"],
+  ["fmin","Ab Frequenz",20,400,5,st=>isSpec(st),v=>v+"Hz"],
+  ["fmax","Bis Frequenz",1000,20000,250,st=>isSpec(st),v=>(v/1000).toFixed(1)+"k"],
 ];
+let BGI = null;   // Hintergrundbild
 const pc = v => Math.round(v * 100) + "%";
 const GROUPS = [
   ["#sl-vint", [["vghost","Nachleuchten",0,1,.05,()=>true,pc]]],
   ["#sl-memo", [["mwin","Zeitfenster",2,20,.5,()=>S.mview==="scroll",v=>v+" s"],["mdim","Ungespielt",0,1,.05,()=>true,pc]]],
-  ["#sl-bg", [["bgdim","Abdunkeln",0,.9,.05,()=>true,pc],["bgblur","Weich",0,40,1,()=>true,v=>v+"px"],["bgzoom","Pulsiert",0,1,.05,()=>true,pc]]],
-  ["#sl-text", [["tsize","Textgröße",.02,.16,.005,()=>true,pc]]],
+  ["#sl-bg", [["bgdim","Abdunkeln",0,.9,.05,()=>!!BGI,pc],["bgblur","Weich",0,40,1,()=>!!BGI,v=>v+"px"],["bgzoom","Pulsiert",0,1,.05,()=>!!BGI,pc]]],
+  ["#sl-text", [["tsize","Textgröße",.02,.25,.005,()=>true,pc],["tdx","Links/Rechts",-.45,.45,.01,()=>true,pc],["tdy","Höher/Tiefer",-.45,.45,.01,()=>true,pc]]],
   ["#sl-part", [["pcount","Anzahl",0,400,10,()=>true,v=>v],["psize","Größe",.5,8,.5,()=>true,v=>v],["pspeed","Tempo",0,3,.1,()=>true,v=>(+v).toFixed(1)]]],
-  ["#sl-move", [["zoom","Beat-Zoom",0,1,.05,()=>true,pc],["hue","Farben wandern",0,120,1,()=>true,v=>v+"°/s"],["spin","Kreis drehen",-90,90,1,()=>true,v=>v+"°/s"]]],
+  ["#sl-prog", [["pgh","Dicke",.002,.03,.001,()=>true,v=>(v*100).toFixed(1)+"%"]]],
+  ["#sl-move", [["zoom","Beat-Zoom",0,1,.05,()=>true,pc],["hue","Farben wandern",0,120,1,()=>true,v=>v+"°/s"],["spin","Dauerdrehung",-90,90,1,()=>true,v=>v+"°/s"]]],
   ["#sl-fx", [["grain","Filmkorn",0,1,.05,()=>true,pc],["scan","Scanlines",0,1,.05,()=>true,pc],["vign","Vignette",0,1,.05,()=>true,pc]]],
 ];
 const getV = k => k === "y" ? S.ys[S.style] : S[k];
@@ -404,40 +460,51 @@ function buildSliders(el, defs) {
     const r = $("#r-" + k);
     r.addEventListener("input", () => {
       setV(k, +r.value); $("#o-" + k).textContent = fmt(+r.value); persist(); onS(k);
-      if (k === "bars") scheduleAnalyze(); else if (k === "sdil") scheduleShape(); else if (defs === REACT) scheduleLevels();
+      if (["bars","fmin","fmax"].includes(k)) scheduleAnalyze(); else if (k === "sdil") scheduleShape(); else if (defs === REACT) scheduleLevels();
     });
+    r.closest(".row").querySelector("label").addEventListener("dblclick", () => { r.value = k === "y" ? DEF.ys[S.style] : DEF[k]; r.dispatchEvent(new Event("input")); });
   }
 }
+const vpalOn = () => S.style === "vintage" && S.vmode !== "eigen";
+// Wann welche Einstellung sichtbar ist: nur, wenn sie gerade auch etwas bewirkt
+const IF = {
+  c3on: () => S.c3on && IF.grad(), tube: () => !BGI && ["black","custom"].includes(S.bgmode), gcon: () => S.gcon, vpal: vpalOn, grad: () => !vpalOn() && S.style !== "vu",
+  barst: () => ["bars","mirror"].includes(S.style), circ: () => ["circle","vinyl"].includes(S.style), spec: () => isSpec(S.style),
+  bgi: () => !!BGI, nobgi: () => !BGI, bgcol: () => !BGI && ["custom","grad"].includes(S.bgmode), bggrad: () => S.bgmode === "grad",
+  text: () => !!(S.ttitle || S.tsub), notext: () => !(S.ttitle || S.tsub), pon: () => S.pon, prog: () => S.prog !== "off",
+};
+function syncVis() {
+  for (const [k,,,,,vis] of [...LOOK, ...REACT, ...GROUPS.flatMap(x => x[1])]) document.querySelector(`.row[data-k="${k}"]`).classList.toggle("hide", !vis(S.style));
+  for (const el of document.querySelectorAll("[data-if]")) el.hidden = !IF[el.dataset.if]();
+  $("#k-peaks").classList.toggle("hide", S.style !== "bars" || S.bshape === "tip");
+  $("#k-fill").classList.toggle("hide", !["line","blob","ridge","vu"].includes(S.style));
+  $("#k-lmirror").classList.toggle("hide", S.style !== "line");
+}
 function syncUI() {
-  for (const [k,,,,,vis,fmt] of [...LOOK, ...REACT, ...GROUPS.flatMap(x => x[1])]) {
-    $("#r-" + k).value = getV(k); $("#o-" + k).textContent = fmt(getV(k));
-    document.querySelector(`.row[data-k="${k}"]`).classList.toggle("hide", !vis(S.style));
-  }
+  for (const [k,,,,,,fmt] of [...LOOK, ...REACT, ...GROUPS.flatMap(x => x[1])]) { $("#r-" + k).value = getV(k); $("#o-" + k).textContent = fmt(getV(k)); }
+  syncVis();
   for (const b of document.querySelectorAll("#styles button")) b.setAttribute("aria-pressed", b.dataset.s === S.style);
   $("#c1").value = S.c1; $("#c2").value = S.c2; $("#peaks").checked = S.peaks; $("#fill").checked = S.fill; $("#lmirror").checked = S.lmirror;
-  $("#k-peaks").classList.toggle("hide", S.style !== "bars");
   $("#shapecard").hidden = S.style !== "shape";
   $("#smode").value = S.smode; $("#simg").checked = S.simg; $("#spulse").checked = S.spulse;
-  $("#k-fill").classList.toggle("hide", S.style !== "line");
-  $("#k-lmirror").classList.toggle("hide", S.style !== "line");
   $("#size").value = S.size; $("#fps").value = S.fps; $("#withAudio").checked = S.withAudio;
   for (const el of document.querySelectorAll("input[data-s],select[data-s]")) { const k = el.dataset.s; if (el.type === "checkbox") el.checked = !!S[k]; else el.value = S[k]; }
   $("#vintagecard").hidden = S.style !== "vintage";
   $("#memocard").hidden = S.style !== "memo";
-  $("#bgcrow").hidden = S.bgmode !== "custom";
   sizePreview();
 }
 
 $("#styles").innerHTML = STYLES.map(([k,l]) => `<button data-s="${k}">${l}</button>`).join("");
 $("#styles").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; S.style = b.dataset.s; persist(); syncUI(); });
 $("#sws").innerHTML = PRESETS.map(([a,b],i) => `<button class="sw" data-i="${i}" aria-label="Farbvorlage ${i+1}" style="background:linear-gradient(135deg,${a} 50%,${b} 50%)"></button>`).join("");
-$("#sws").addEventListener("click", e => { const b = e.target.closest(".sw"); if (!b) return; [S.c1,S.c2] = PRESETS[+b.dataset.i]; persist(); syncUI(); });
+$("#sws").addEventListener("click", e => { const b = e.target.closest(".sw"); if (!b) return; [S.c1,S.c2] = PRESETS[+b.dataset.i]; S.c3on = false; ownColors(); persist(); syncUI(); });
 buildSliders($("#sl-look"), LOOK);
 buildSliders($("#sl-react"), REACT);
 for (const [sel, defs] of GROUPS) buildSliders($(sel), defs);
+// Eigene Farbe gewählt: Vintage muss dafür seine festen Farben loslassen
+function ownColors() { if (vpalOn()) { S.vmode = "eigen"; $("#vmode").value = "eigen"; } syncVis(); }
 function onS(k) {
-  if (k === "bgmode" || k === "bgc") S.bg = S.bgmode === "green" ? "#00ff00" : S.bgmode === "custom" ? S.bgc : "#000000";
-  if (["mview", "bgmode"].includes(k)) syncUI();
+  S.bg = bgOf(); syncVis();
 }
 for (const el of document.querySelectorAll("input[data-s],select[data-s]")) {
   el.addEventListener(el.type === "checkbox" || el.tagName === "SELECT" ? "change" : "input", () => {
@@ -446,8 +513,8 @@ for (const el of document.querySelectorAll("input[data-s],select[data-s]")) {
     persist(); onS(k);
   });
 }
-$("#c1").addEventListener("input", e => { S.c1 = e.target.value; persist(); });
-$("#c2").addEventListener("input", e => { S.c2 = e.target.value; persist(); });
+$("#c1").addEventListener("input", e => { S.c1 = e.target.value; ownColors(); persist(); });
+$("#c2").addEventListener("input", e => { S.c2 = e.target.value; ownColors(); persist(); });
 $("#peaks").addEventListener("change", e => { S.peaks = e.target.checked; persist(); });
 $("#fill").addEventListener("change", e => { S.fill = e.target.checked; persist(); });
 $("#lmirror").addEventListener("change", e => { S.lmirror = e.target.checked; persist(); });
@@ -562,9 +629,9 @@ function fftPower(src, center, out) {
   }
   for (let i = 0; i <= h; i++) out[i] = re[i] * re[i] + im[i] * im[i];
 }
-function bandWeights(B) {
+function bandWeights(B, f0 = S.fmin, f1 = S.fmax) {
   const df = SR / FFT_N, edges = [], W = [];
-  for (let i = 0; i <= B; i++) edges.push(35 * Math.pow(16000 / 35, i / B));
+  for (let i = 0; i <= B; i++) edges.push(f0 * Math.pow(f1 / f0, i / B));
   for (let b = 0; b < B; b++) {
     const lo = edges[b], hi = edges[b + 1], k0 = Math.ceil(lo / df), k1 = Math.ceil(hi / df) - 1, w = [];
     if (k1 >= k0) for (let k = k0; k <= k1; k++) w.push([k, 1 / (k1 - k0 + 1)]);
@@ -583,10 +650,14 @@ async function analyze(tok) {
   const [num, den] = FPS[S.fps], fps = num / den, B = S.bars;
   const N = Math.max(1, Math.ceil(T.buffer.duration * fps));
   const db = new Float32Array(N * B), pw = new Float32Array(FFT_N / 2 + 1), W = bandWeights(B);
+  // feste Bereiche für die Keyframes, unabhängig von „Ab/Bis Frequenz“
+  const W0 = bandWeights(64, 35, 16000), KB = {bass: [35, 150], mid: [150, 2000], high: [2000, 16001]}, kb = {};
+  const kSel = Object.entries(KB).map(([k, [lo, hi]]) => { kb[k] = new Float32Array(N); return [kb[k], W0.filter(x => x.c >= lo && x.c < hi)]; });
   let t0 = performance.now();
   for (let i = 0; i < N; i++) {
     fftPower(T.mono, Math.round(i / fps * SR), pw);
     for (let b = 0; b < B; b++) { let s = 0; for (const [k, w] of W[b].w) s += pw[k] * w; db[i * B + b] = 10 * Math.log10(s + 1e-12) + W[b].tilt; }
+    for (const [o, ws] of kSel) { let s = 0; for (const x of ws) for (const [k, w] of x.w) s += pw[k] * w; o[i] = 10 * Math.log10(s / ws.length + 1e-12); }
     if (performance.now() - t0 > 30) {
       showMsg(`Analysiere Musik … ${Math.round(i / N * 100)}%`);
       await new Promise(r => setTimeout(r, 0)); t0 = performance.now();
@@ -596,7 +667,7 @@ async function analyze(tok) {
   const smp = new Float32Array(Math.min(db.length, 200000)), st = db.length / smp.length;
   for (let i = 0; i < smp.length; i++) smp[i] = db[Math.floor(i * st)];
   smp.sort();
-  A = {N, B, fps, db, ref: smp[Math.floor(smp.length * .995)], tilts: W.map(x => x.tilt), centers: W.map(x => x.c)};
+  A = {N, B, fps, db, ref: smp[Math.floor(smp.length * .995)], kb};
   showMsg("");
   computeLevels();
   computeEnv(); drawEnvBase();
@@ -650,7 +721,19 @@ function computeLevels() {
   const cb = new Float32Array(N), kb = Math.max(1, Math.round(B * .12));
   let acc = 0;
   for (let i = 0; i < N; i++) { let s = 0; for (let b = 0; b < kb; b++) s += lv[i * B + b]; acc += s / kb / fps; cb[i] = acc; }
-  L = {lv, pk, B, N, fps, wamp, menv, cb};
+  // echte Pegel links/rechts fürs VU-Meter (träge wie ein Zeiger)
+  let vu = null;
+  if (T) {
+    const nc = T.buffer.numberOfChannels, hop = SR / fps, kv = 1 - Math.exp(-1 / (fps * .12));
+    vu = [0, 1].map(c => {
+      const d = T.buffer.getChannelData(Math.min(c, nc - 1)), r = new Float32Array(N);
+      for (let i = 0; i < N; i++) { const a = Math.round(i * hop), b = Math.min(d.length, a + Math.round(hop)); let s = 0; for (let j = a; j < b; j++) s += d[j] * d[j]; r[i] = 10 * Math.log10(s / Math.max(1, b - a) + 1e-12); }
+      return r;
+    });
+    const all = Float32Array.from([...vu[0], ...vu[1]]).sort(), tp = all[Math.floor(all.length * .98)] + (50 - S.sens) * .35;
+    for (const r of vu) { let c = 0; for (let i = 0; i < N; i++) { const x = Math.pow(Math.min(1.1, Math.max(0, (r[i] - tp + 30) / 30)), g / 1.6) * .85; c += (x - c) * kv; r[i] = c; } }
+  }
+  L = {lv, pk, B, N, fps, wamp, menv, cb, vu};
 }
 
 // ---------------------------------------------------------------- Zeichnen
@@ -719,7 +802,38 @@ function grainTiles() {
   }
   return fxCache.grain = tiles;
 }
-let BGI = null;   // Hintergrundbild
+// Weichzeichnen; Browser ohne Canvas-Filter (Safari) bekommen es über schrittweises Verkleinern
+function drawBlur(ctx, src, W, H, r) {
+  if (filterOK) { ctx.filter = `blur(${r.toFixed(1)}px)`; ctx.drawImage(src, 0, 0, W, H); ctx.filter = "none"; return; }
+  let cur = src, w = W, h = H, k = 0; const f = Math.max(1, r * 1.2);
+  while (w > W / f + 1) {
+    const nw = Math.max(2, Math.round(Math.max(w / 2, W / f))), nh = Math.max(2, Math.round(Math.max(h / 2, H / f)));
+    const key = "ds" + k++, c = fxCache[key] || (fxCache[key] = document.createElement("canvas")); c.width = nw; c.height = nh;
+    const x = c.getContext("2d"); x.imageSmoothingQuality = "high"; x.drawImage(cur, 0, 0, nw, nh); cur = c; w = nw; h = nh;
+    if (k > 12) break;
+  }
+  ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high"; ctx.drawImage(cur, 0, 0, W, H); ctx.restore();
+}
+function scratch(key, W, H) { const c = fxCache[key] || (fxCache[key] = document.createElement("canvas")); if (c.width !== W || c.height !== H) { c.width = W; c.height = H; } else c.getContext("2d").clearRect(0, 0, W, H); return c; }
+// Reihenfolge, Glätten und Mindesthöhe auf die Pegel anwenden
+function shapeLv(a) {
+  const n = a.length; let o = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    let j = i;
+    if (S.order === "reverse") j = n - 1 - i;
+    else if (S.order === "center") j = Math.min(n - 1, Math.floor(Math.abs(i - (n - 1) / 2) * 2));
+    else if (S.order === "edges") j = Math.max(0, n - 1 - Math.floor(Math.abs(i - (n - 1) / 2) * 2));
+    o[i] = a[j];
+  }
+  for (let q = 0; q < S.smooth; q++) { const b = o; o = new Float32Array(n); for (let i = 0; i < n; i++) o[i] = (b[Math.max(0, i - 1)] + 2 * b[i] + b[Math.min(n - 1, i + 1)]) / 4; }
+  if (S.floor > 0) for (let i = 0; i < n; i++) o[i] = S.floor + (1 - S.floor) * o[i];
+  return o;
+}
+function lvAt(t) {   // fertige Pegel zu einem beliebigen Zeitpunkt (für Styles mit Verlauf)
+  if (!L || t < 0) return shapeLv(new Float32Array(L ? L.B : S.bars));
+  const i = Math.min(L.N - 1, Math.round(t * L.fps));
+  return shapeLv(L.lv.subarray(i * L.B, (i + 1) * L.B));
+}
 function bgLayer(W, H) {
   if (!BGI) return null;
   const k = W + "x" + H + ":" + S.bgblur;
@@ -727,8 +841,8 @@ function bgLayer(W, H) {
   const c = document.createElement("canvas"); c.width = W; c.height = H;
   const x = c.getContext("2d"), sc = Math.max(W / BGI.width, H / BGI.height) * 1.04, w = BGI.width * sc, h = BGI.height * sc;
   const bl = S.bgblur * H / 1080;
-  if (bl > 0 && filterOK) x.filter = `blur(${bl.toFixed(1)}px)`;
-  x.drawImage(BGI, (W - w) / 2, (H - h) / 2, w, h); x.filter = "none";
+  if (bl > 0) { const q = document.createElement("canvas"); q.width = W; q.height = H; q.getContext("2d").drawImage(BGI, (W - w) / 2, (H - h) / 2, w, h); x.drawImage(q, 0, 0); drawBlur(x, q, W, H, bl); }
+  else x.drawImage(BGI, (W - w) / 2, (H - h) / 2, w, h);
   fxCache.bgk = k; fxCache.bgc = c;
   return c;
 }
@@ -781,21 +895,35 @@ function offsetRing(P, sc, d) {
 function render(ctx, W, H, lv, pk, t, bg) {
   const oc = off(W, H), g = oc.getContext("2d");
   g.clearRect(0, 0, W, H);
-  const st = S.style, n = lv.length, y = S.ys[st] * H, span = W * .8, x0 = (W - span) / 2;
+  const st = S.style, n = lv.length, y = S.ys[st] * H, span = W * S.width, x0 = (W - span) / 2;
   const kb = Math.max(1, Math.round(n * .12)); let bass = 0; for (let i = 0; i < kb; i++) bass += lv[i]; bass /= kb;
+  if (isSpec(st)) { lv = shapeLv(lv); pk = shapeLv(pk); }
+  const mn0 = Math.min(W, H), round = ROUND.includes(st) || st === "shape";
   const fr = Math.floor(t * 24);                        // Takt für Korn, Flackern und Kratzer (wie Film)
   const vm = S.vmode, vint = st === "vintage", vpal = vint && vm !== "eigen" ? VPAL[vm] : null;
   const hs = S.hue > 0 ? S.hue * t : 0;
   let C1 = vpal ? vpal.fg : S.c1, C2 = vpal ? vpal.fg : S.c2;
   if (hs) { C1 = hueRot(C1, hs); C2 = hueRot(C2, hs); }
-  let grad;
-  if ((st === "circle" || st === "shape") && g.createConicGradient) {
-    grad = g.createConicGradient(-Math.PI / 2, W / 2, y);
-    grad.addColorStop(0, C1); grad.addColorStop(.5, C2); grad.addColorStop(1, C1);
-  } else {
-    grad = g.createLinearGradient(x0, 0, x0 + span, 0);
-    grad.addColorStop(0, C1); grad.addColorStop(1, C2);
-  }
+  let C3 = hs ? hueRot(S.c3, hs) : S.c3;
+  if (S.gm === "solid" && !vpal) C2 = C3 = C1;
+  const stops = vpal ? [C1, C1] : S.gm === "rainbow" ? [0, 60, 120, 180, 240, 300, 360].map(h => `hsl(${(h + hs) % 360},100%,60%)`) : S.c3on ? [C1, C3, C2] : [C1, C2];
+  let grad; const gm = S.gm === "tb" || S.gm === "rad" ? S.gm : "lr";
+  const addS = (gr, list) => { list.forEach((c, i) => gr.addColorStop(i / (list.length - 1), c)); return gr; };
+  if (gm === "tb") {
+    const low = ["bars","line","dots","ridge"].includes(st), e = round ? mn0 * .42 : H * S.height / (low ? 1 : 2);
+    grad = addS(g.createLinearGradient(0, low ? y : y + e, 0, y - e), stops);
+  } else if (gm === "rad") {
+    const r0 = round ? mn0 * (st === "shape" ? S.ssize * .3 : S.radius) : 0;
+    grad = addS(g.createRadialGradient(W / 2, y, r0, W / 2, y, round ? r0 + mn0 * S.height * .8 : span / 2), stops);
+  } else if (st === "blob") {
+    const e = mn0 * (S.radius + S.height * .4); grad = addS(g.createLinearGradient(W / 2 - e, y - e, W / 2 + e, y + e), stops);
+  } else if (round && g.createConicGradient) {
+    grad = addS(g.createConicGradient(-Math.PI / 2, W / 2, y), S.gm === "rainbow" ? stops : stops.concat(stops.slice(0, -1).reverse()));
+  } else grad = addS(g.createLinearGradient(x0, 0, x0 + span, 0), stops);
+  // Lage der ganzen Grafik: verschieben, drehen, vergrößern (inkl. Beat-Zoom)
+  const zf = (1 + S.zoom * .12 * bass) * S.vscale, spinA = (S.vrot + (st === "circle" || st === "vinyl" || st === "tunnel" || st === "blob" ? 0 : S.spin * t)) * Math.PI / 180, spinR = S.spin * t * Math.PI / 180;
+  const place = c => { c.translate(W / 2 + S.px * W, y); c.rotate(spinA); c.scale(zf, zf); c.translate(-W / 2, -y); };
+  g.save(); place(g);
   g.fillStyle = grad; g.strokeStyle = grad;
   const rr = (x, yy, w, h, r) => g.roundRect ? g.roundRect(x, yy, w, h, Math.max(0, r)) : g.rect(x, yy, w, h);
   const smoothPath = (Q, closed) => {
@@ -816,13 +944,27 @@ function render(ctx, W, H, lv, pk, t, bg) {
   if (st === "shape" && S.spulse) pf = 1 + .08 * bass;
   g.beginPath();
   if (st === "bars" || st === "mirror") {
-    const slot = span / n, bw = Math.max(slot * (1 - S.gap), 1), maxh = H * S.height;
+    const slot = span / n, bw = Math.max(slot * (1 - S.gap), 1), maxh = H * S.height, up = st === "bars", sh = S.bshape;
+    g.lineWidth = S.line * H / 1080 * .6;
     for (let i = 0; i < n; i++) {
-      const x = x0 + i * slot + (slot - bw) / 2, h = Math.max(lv[i] * maxh, minh), r = Math.min(bw / 2 * S.round, h / 2);
-      if (st === "bars") {
-        rr(x, y - h, bw, h, r);
-        if (S.peaks) { const ph = Math.max(bw * .35, minh), py = y - Math.max(pk[i] * maxh, minh) - ph * 1.6; rr(x, py - ph, bw, ph, Math.min(bw, ph) / 2 * S.round); }
-      } else rr(x, y - h / 2, bw, h, r);
+      const x = x0 + i * slot + (slot - bw) / 2, h = Math.max(lv[i] * maxh, minh), r = Math.min(bw / 2 * S.round, h / 2), top = up ? y - h : y - h / 2;
+      if (sh === "led" || sh === "dots") {
+        const cell = sh === "dots" ? bw * 1.25 : Math.max(maxh / 26, minh * 2), ch = sh === "dots" ? bw : cell * .68;
+        const half = up ? h : h / 2, cnt = Math.max(1, Math.round(half / cell));
+        for (let q = 0; q < cnt; q++) for (const d of up ? [-1] : [-1, 1]) {
+          const yy = y + d * (q + .5) * cell;
+          if (sh === "dots") { g.moveTo(x + bw, yy); g.arc(x + bw / 2, yy, bw / 2, 0, 2 * Math.PI); }
+          else rr(x, yy - ch / 2, bw, ch, Math.min(bw, ch) / 2 * S.round);
+        }
+      } else if (sh === "tip") {
+        const th = Math.max(bw * .5, minh * 2); rr(x, top - th / 2, bw, th, Math.min(bw, th) / 2 * S.round);
+        if (!up) rr(x, y + h / 2 - th / 2, bw, th, Math.min(bw, th) / 2 * S.round);
+      } else rr(x, top, bw, h, r);
+    }
+    if (sh === "outline") { g.stroke(); g.beginPath(); } 
+    if (up && S.peaks && sh !== "tip") for (let i = 0; i < n; i++) {
+      const x = x0 + i * slot + (slot - bw) / 2, ph = Math.max(Math.min(bw * .35, H * .012), minh), py = y - Math.max(pk[i] * maxh, minh) - ph * 1.6;
+      rr(x, py - ph, bw, ph, Math.min(bw, ph) / 2 * S.round);
     }
     g.fill();
   } else if (st === "line") {
@@ -875,19 +1017,124 @@ function render(ctx, W, H, lv, pk, t, bg) {
       }
       if (S.simg && !SH.img) { g.globalAlpha = .55; outline(); g.lineWidth = Math.max(1.5, 2 * H / 1080); g.stroke(); g.globalAlpha = 1; }
     }
-  } else if (st === "circle") {
-    const m = n * 2, cx = W / 2, R = Math.min(W, H) * S.radius, maxl = Math.min(W, H) * S.height, th = 2 * Math.PI * R / m * (1 - S.gap);
-    const rot = S.spin * t * Math.PI / 180;
+  } else if (st === "circle" || st === "vinyl") {
+    const m = n * 2, cx = W / 2, R = mn0 * S.radius, maxl = mn0 * S.height * (st === "vinyl" ? .6 : 1), th = 2 * Math.PI * R / m * (1 - S.gap);
     for (let i = 0; i < m; i++) {
-      const v = lv[i < n ? i : m - 1 - i], a = -Math.PI / 2 + rot + (i + .5) / m * 2 * Math.PI;
-      const ux = Math.cos(a), uy = Math.sin(a), vx = -uy * th / 2, vy = ux * th / 2, r0 = R, r1 = R + Math.max(v * maxl, minh);
+      const v = Math.max(lv[i < n ? i : m - 1 - i] * maxl, minh), a = -Math.PI / 2 + spinR + (i + .5) / m * 2 * Math.PI;
+      const r0 = S.cdir === "out" ? R : Math.max(R * .05, R - v * (S.cdir === "both" ? .5 : 1)), r1 = S.cdir === "in" ? R : R + v * (S.cdir === "both" ? .5 : 1);
+      const ux = Math.cos(a), uy = Math.sin(a), vx = -uy * th / 2, vy = ux * th / 2;
       g.moveTo(cx + ux*r0 + vx, y + uy*r0 + vy); g.lineTo(cx + ux*r1 + vx, y + uy*r1 + vy);
       g.lineTo(cx + ux*r1 - vx, y + uy*r1 - vy); g.lineTo(cx + ux*r0 - vx, y + uy*r0 - vy); g.closePath();
     }
     g.fill();
+    if (st === "vinyl") post.push(c => {       // Platte mit Rillen, Lichtreflex und Etikett, dreht mit 33 U/min
+      const D = R * (S.cdir === "out" ? .96 : .72), rot = t * Math.PI * 2 * 33.333 / 60 + spinR;
+      c.save(); c.translate(cx, y);
+      c.fillStyle = "#0b0b0d"; c.beginPath(); c.arc(0, 0, D, 0, 2 * Math.PI); c.fill();
+      c.lineWidth = Math.max(.6, H / 1400);
+      for (let k = 0; k < 22; k++) { c.strokeStyle = k % 6 === 5 ? "rgba(255,255,255,.2)" : "rgba(255,255,255,.08)"; c.beginPath(); c.arc(0, 0, D * (.42 + k * .0255), 0, 2 * Math.PI); c.stroke(); }
+      if (c.createConicGradient) { const s = c.createConicGradient(.5, 0, 0); for (let k = 0; k <= 8; k++) s.addColorStop(k / 8, k % 4 === 1 ? "rgba(255,255,255,.2)" : "rgba(255,255,255,0)"); c.fillStyle = s; c.beginPath(); c.arc(0, 0, D * .98, 0, 2 * Math.PI); c.arc(0, 0, D * .4, 0, 2 * Math.PI, true); c.fill(); }
+      c.rotate(rot); const l = c.createLinearGradient(-D * .36, 0, D * .36, 0); addS(l, stops); c.fillStyle = l;
+      c.beginPath(); c.arc(0, 0, D * .36, 0, 2 * Math.PI); c.fill();
+      c.fillStyle = "rgba(0,0,0,.45)"; c.fillRect(-D * .22, -D * .2, D * .44, D * .035); c.fillRect(-D * .14, -D * .13, D * .28, D * .022);
+      c.beginPath(); c.arc(0, 0, D * .03, 0, 2 * Math.PI); c.fillStyle = "#000"; c.fill();
+      c.restore();
+    });
+  } else if (st === "blob" || st === "tunnel") {
+    const cx = W / 2, R = mn0 * S.radius, m = 180, lw = S.line * H / 1080;
+    const ring = (vals, r, amp, rot) => {     // geschlossene, weiche Kontur aus den Pegeln
+      let v = new Float32Array(m);
+      for (let i = 0; i < m; i++) { const f = (i < m / 2 ? i : m - i) / (m / 2) * (n - 1), a = Math.floor(f); v[i] = vals[a] + (vals[Math.min(n - 1, a + 1)] - vals[a]) * (f - a); }
+      for (let q = 0; q < 6; q++) { const b = v; v = new Float32Array(m); for (let i = 0; i < m; i++) v[i] = (b[(i + m - 2) % m] + b[(i + m - 1) % m] + b[i] + b[(i + 1) % m] + b[(i + 2) % m]) / 5; }
+      const Q = []; for (let i = 0; i < m; i++) { const a = -Math.PI / 2 + rot + i / m * 2 * Math.PI, d = r + v[i] * amp; Q.push([cx + Math.cos(a) * d, y + Math.sin(a) * d]); }
+      return Q;
+    };
+    g.lineJoin = "round"; g.lineWidth = lw;
+    if (st === "blob") {
+      for (let k = 2; k >= 0; k--) {
+        const Q = ring(k ? lvAt(t - k * .08) : lv, R, mn0 * S.height * .8, spinR + Math.sin(t * .5 + k) * .25 + k * .7);
+        g.beginPath(); smoothPath(Q, true);
+        if (S.fill) { g.globalAlpha = k ? .22 : .85; g.fill(); } 
+        g.globalAlpha = k ? .5 : 1; g.stroke();
+      }
+    } else {
+      const dt = S.depth / S.cnt, k0 = Math.floor(t / dt), far = Math.hypot(W, H) * .55;
+      for (let k = S.cnt; k >= 0; k--) {      // Ringe entstehen in der Mitte und fliegen nach außen
+        const tb = (k0 - k) * dt, age = (t - tb) / S.depth; if (age > 1 || age < 0) continue;
+        const r = R * .4 + (far - R * .4) * age * age;
+        g.globalAlpha = Math.min(1, age * 6) * (1 - age); g.lineWidth = lw * (.5 + 1.6 * age);
+        g.beginPath(); smoothPath(ring(lvAt(tb), r, mn0 * S.height * (.25 + age), spinR + tb * .3), true); g.stroke();
+      }
+    }
+    g.globalAlpha = 1;
+  } else if (st === "ribbon") {
+    // fließende Bänder: jedes Band gehört zu einem Frequenzbereich
+    const K = S.cnt, amp = H * S.height * .5; g.lineWidth = S.line * H / 1080 * .6; g.lineCap = "round";
+    const cbv = L && L.cb ? L.cb[Math.min(L.N - 1, Math.max(0, Math.round(t * L.fps)))] : 0;
+    for (let k = 0; k < K; k++) {
+      const a0 = Math.floor(k / K * n), a1 = Math.max(a0 + 1, Math.floor((k + 1) / K * n)); let v = 0; for (let i = a0; i < a1; i++) v += lv[i]; v = .12 + .88 * v / (a1 - a0);
+      const fq = 1 + (k % 5) * .35, ph = t * (.7 + k * .05) + cbv * .8 + k * .45, Q = [];
+      for (let i = 0; i <= 90; i++) { const u = i / 90; Q.push([x0 + span * u, y + Math.sin(u * Math.PI) * amp * v * (Math.sin(u * Math.PI * 2 * fq + ph) + .4 * Math.sin(u * Math.PI * 4.6 - ph * .7))]); }
+      g.globalAlpha = .35 + .65 * v; g.beginPath(); smoothPath(Q, false); g.stroke();
+    }
+    g.globalAlpha = 1;
+  } else if (st === "ridge") {
+    // Gebirge: jede Linie ist ein früherer Moment, vordere Linien verdecken hintere
+    const K = S.cnt, dt = S.depth / K, k0 = Math.floor(t / dt), fall = (t / dt - k0), depthH = H * .5 * Math.min(1, y / H / .78);
+    g.lineJoin = "round"; g.lineWidth = S.line * H / 1080 * .6;
+    for (let k = K; k >= 0; k--) {
+      const f = (k + fall) / K; if (f > 1) continue;
+      const v = lvAt((k0 - k) * dt), sc = 1 - f * .45, yy = y - depthH * f, w = span * sc, xa = (W - w) / 2, Q = [[xa, yy]];
+      for (let i = 0; i < n; i++) { const u = (i + .5) / n, e = Math.sin(Math.PI * u) ** .5; Q.push([xa + w * u, yy - v[i] * e * H * S.height * .55 * sc]); }
+      Q.push([xa + w, yy]);
+      if (S.fill) { g.globalCompositeOperation = "destination-out"; g.globalAlpha = 1; g.beginPath(); smoothPath(Q, false); g.closePath(); g.fill(); g.globalCompositeOperation = "source-over"; }
+      g.globalAlpha = Math.max(0, 1 - f) * .9 + .1 * (1 - f); g.beginPath(); smoothPath(Q, false); g.stroke();
+    }
+    g.globalAlpha = 1;
+  } else if (st === "spectro") {
+    // Verlauf: Spektrogramm, das nach links wandert (unten Bass, oben Höhen)
+    const cols = 90, dt = S.depth / cols, k0 = Math.floor(t / dt), cw = span / cols, hh = H * S.height * 1.2, ch = hh / n, Q = 10, B = Array.from({length: Q}, () => new Path2D());
+    for (let k = 0; k < cols; k++) {
+      const tt = (k0 - k) * dt; if (tt < 0) break;
+      const v = lvAt(tt), xr = x0 + span - (t - tt) / S.depth * span; if (xr < x0) continue;
+      const gx = S.gap * .8, xa = Math.round(Math.max(x0, xr - cw * (1 - gx))), ww = Math.max(1, Math.round(xr) - xa);
+      for (let i = 0; i < n; i++) {
+        if (v[i] <= .04) continue;
+        const ya = Math.round(y + hh / 2 - (i + 1) * ch), yb = Math.round(y + hh / 2 - i * ch); B[Math.min(Q - 1, Math.floor(v[i] * Q))].rect(xa, ya, ww, Math.max(1, (yb - ya) * (1 - gx)));
+      }
+    }
+    B.forEach((p, q) => { g.globalAlpha = (q + 1) / Q; g.fill(p); }); g.globalAlpha = 1;
+  } else if (st === "dots") {
+    // Raster: Lampenfeld, leuchtet von unten nach oben auf
+    const rows = Math.max(4, Math.round(H * S.height / (span / n))), slot = Math.min(span / n, H * S.height / rows * 1.0), r = slot / 2 * (1 - S.gap), on = new Path2D(), dim = new Path2D();
+    for (let i = 0; i < n; i++) for (let q = 0; q < rows; q++) {
+      const p = lv[i] * rows > q + .3 ? on : dim, x = x0 + (i + .5) * span / n, yy = y - (q + .5) * slot; p.moveTo(x + r, yy); p.arc(x, yy, r, 0, 2 * Math.PI);
+    }
+    g.fill(on); g.globalAlpha = .13; g.fill(dim); g.globalAlpha = 1;
+  } else if (st === "vu") {
+    // zwei Zeigerinstrumente mit den echten Pegeln links und rechts
+    const dw = Math.min(span * .46, H * .8), dh = dw * .62, gapx = span * .04, f = L ? Math.min(L.N - 1, Math.max(0, Math.round(t * L.fps))) : 0;
+    [0, 1].forEach(c0 => {
+      const x = W / 2 + (c0 ? gapx : -gapx - dw), cx = x + dw / 2, py = y + dh * .42, len = dh * .74, val = L && L.vu ? L.vu[c0][f] : 0;
+      const ang = v => -Math.PI / 2 + (v - .5) * 1.7, lw = S.line * H / 1080 * .7;
+      if (S.fill) post.push([c => { const q = c.createLinearGradient(0, y - dh / 2, 0, y + dh / 2); q.addColorStop(0, "#f6e7c1"); q.addColorStop(1, "#d9b777"); c.save(); c.fillStyle = q; c.beginPath(); c.roundRect ? c.roundRect(x, y - dh / 2, dw, dh, dh * .07) : c.rect(x, y - dh / 2, dw, dh); c.fill(); c.restore(); }, true]);
+      const ink = S.fill ? "#241a10" : C1;
+      g.lineCap = "round"; g.strokeStyle = C1; g.lineWidth = lw * 1.4; g.beginPath(); rr(x, y - dh / 2, dw, dh, dh * .07); g.stroke();
+      g.strokeStyle = ink; g.lineWidth = lw; g.beginPath(); g.arc(cx, py, len, ang(0), ang(.72)); g.stroke();
+      g.strokeStyle = C2; g.lineWidth = lw * 2.2; g.beginPath(); g.arc(cx, py, len, ang(.72), ang(1)); g.stroke();
+      [-20, -10, -7, -5, -3, 0, 3].forEach((db, i) => {
+        const v = [0, .22, .34, .46, .58, .72, 1][i], a = ang(v), hot = db >= 0; g.strokeStyle = g.fillStyle = hot ? C2 : ink; g.lineWidth = lw; g.beginPath();
+        g.moveTo(cx + Math.cos(a) * len, py + Math.sin(a) * len); g.lineTo(cx + Math.cos(a) * len * 1.07, py + Math.sin(a) * len * 1.07); g.stroke();
+        g.font = `600 ${Math.round(dh * .06)}px Inter, Arial, sans-serif`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(db > 0 ? "+" + db : "" + db, cx + Math.cos(a) * len * 1.15, py + Math.sin(a) * len * 1.13);
+      });
+      g.fillStyle = ink; g.font = `700 ${Math.round(dh * .1)}px Georgia, serif`; g.fillText("VU", cx, y + dh * .08); g.font = `600 ${Math.round(dh * .065)}px Inter, Arial, sans-serif`; g.fillText(c0 ? "R" : "L", x + dw * .07, y + dh * .4);
+      const a = ang(Math.min(1.04, val)); g.strokeStyle = S.fill ? "#111" : "#fff"; g.lineWidth = lw; g.beginPath(); g.moveTo(cx, py); g.lineTo(cx + Math.cos(a) * len * 1.03, py + Math.sin(a) * len * 1.03); g.stroke();
+      g.fillStyle = S.fill ? "#111" : C1; g.beginPath(); g.arc(cx, py, dh * .045, 0, 2 * Math.PI); g.fill();
+      g.fillStyle = g.strokeStyle = grad;
+    });
   } else if (st === "vintage") {
     // Oszilloskop / Röhre / alter Film: Messraster, nachleuchtende Spur
-    const hh = Math.min(H * .45, H * S.height * 1.3), top = y - hh, lw = S.line * H / 1080 * .8;
+    const hh = H * S.height * 1.2, top = y - hh, lw = S.line * H / 1080 * .8;
     const pts = Math.round(500 - 350 * S.calm / 100), amp = hh * .8;
     const jit = vm === "film" && S.vfx ? (rng(fr * 31 + 7)() - .5) * H * .008 : 0;
     if (S.vgrid) post.push([c => {
@@ -938,7 +1185,7 @@ function render(ctx, W, H, lv, pk, t, bg) {
         g.globalCompositeOperation = "destination-in";
         const fg = g.createLinearGradient(x0, 0, x0 + span, 0);
         fg.addColorStop(0, "rgba(0,0,0,0)"); fg.addColorStop(.12, "#000"); fg.addColorStop(.88, "#000"); fg.addColorStop(1, "rgba(0,0,0,0)");
-        g.fillStyle = fg; g.fillRect(0, 0, W, H); g.globalCompositeOperation = "source-over"; g.fillStyle = grad;
+        g.fillStyle = fg; g.fillRect(-W * 3, -H * 3, W * 7, H * 7); g.globalCompositeOperation = "source-over"; g.fillStyle = grad;
       }
       const ph = maxh * .62 + H * .03, lwH = Math.max(2, H * .0028);
       g.fillStyle = S.mhead; g.fillRect(head - lwH / 2, y - ph, lwH, ph * 2);
@@ -974,67 +1221,84 @@ function render(ctx, W, H, lv, pk, t, bg) {
     smoothPath(P, false);
     g.lineWidth = S.line * H / 1080; g.lineJoin = g.lineCap = "round"; g.stroke();
   }
+  g.restore();
+  // Spiegelung nach unten, läuft weich aus
+  if (S.refl > 0 && ["bars","line","dots","ridge"].includes(st) && !(st === "line" && S.lmirror)) {
+    const q = scratch("refl", W, H), x = q.getContext("2d"), y2 = Math.round(y);
+    x.save(); x.translate(0, 2 * y2 + H * .006); x.scale(1, -1); x.drawImage(oc, 0, 0, W, y2, 0, 0, W, y2); x.restore();
+    x.globalCompositeOperation = "destination-in"; const f = x.createLinearGradient(0, y2, 0, y2 + H * S.height * .7);
+    f.addColorStop(0, `rgba(0,0,0,${.6 * S.refl})`); f.addColorStop(1, "rgba(0,0,0,0)"); x.fillStyle = f; x.fillRect(0, 0, W, H); x.globalCompositeOperation = "source-over";
+    g.drawImage(q, 0, 0);
+  }
   // Partikel (leuchten mit, werden mit dem Bass schneller und größer)
   if (S.pon && S.pcount > 0 && L) {
     const f = Math.min(L.N - 1, Math.max(0, t * L.fps)), i0 = Math.floor(f), cbv = L.cb[i0] + (L.cb[Math.min(L.N - 1, i0 + 1)] - L.cb[i0]) * (f - i0);
     const prog = (t * .03 + cbv * .12) * S.pspeed, np = Math.min(400, Math.round(S.pcount));
     for (let i = 0; i < np; i++) {
       const q = PARTS.subarray(i * 5, i * 5 + 5), sp = .4 + q[1] * .8, sz = .4 + q[3] * .9;
-      const yy = ((q[2] - prog * sp) % 1 + 1) % 1, x = (q[0] + .015 * Math.sin(t * (.4 + q[4]) + i)) * W;
-      g.globalAlpha = Math.min(1, (.25 + .55 * q[3]) * (.6 + .6 * bass)) * Math.min(1, yy * 5);
-      g.fillStyle = i % 2 ? C1 : C2;
-      g.beginPath(); g.arc(x, yy * H * 1.05, Math.max(.6, S.psize * H / 1080 * sz * (1 + bass * .8)), 0, 2 * Math.PI); g.fill();
+      const u = ((q[2] + prog * sp) % 1 + 1) % 1, side = q[0] + .015 * Math.sin(t * (.4 + q[4]) + i);
+      let x = side * W, yy = (1 - u) * H * 1.05, fade = Math.min(1, (1 - u) * 5);
+      if (S.pdir === "down") yy = (u * 1.05 - .05) * H;
+      else if (S.pdir === "side") { x = (u * 1.05 - .025) * W; yy = side * H; }
+      else if (S.pdir === "out") { const a = q[0] * 2 * Math.PI, d = u * u * Math.hypot(W, H) * .55; x = W / 2 + S.px * W + Math.cos(a) * d; yy = y + Math.sin(a) * d; fade = Math.min(1, u * 5); }
+      g.globalAlpha = Math.min(1, (.25 + .55 * q[3]) * (.6 + .6 * bass)) * fade;
+      g.fillStyle = g.strokeStyle = S.gm === "rainbow" ? stops[i % 6] : i % 2 ? C1 : C2;
+      const r = Math.max(.6, S.psize * H / 1080 * sz * (1 + bass * .8));
+      g.beginPath();
+      if (S.pshape === "square") g.rect(x - r, yy - r, 2 * r, 2 * r);
+      else if (S.pshape === "star") for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, d = k % 2 ? r * .5 : r * 2; k ? g.lineTo(x + Math.cos(a) * d, yy + Math.sin(a) * d) : g.moveTo(x + d, yy); }
+      else g.arc(x, yy, S.pshape === "ring" ? r * 1.8 : r, 0, 2 * Math.PI);
+      if (S.pshape === "ring") { g.lineWidth = Math.max(.8, r * .4); g.stroke(); } else g.fill();
     }
-    g.globalAlpha = 1; g.fillStyle = grad;
+    g.globalAlpha = 1;
   }
 
   // ------------------------------------------------ Zusammensetzen
   ctx.save();
   ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+  if (S.bgmode === "grad" && !BGI) { const q = ctx.createLinearGradient(0, 0, 0, H); q.addColorStop(0, S.bgc); q.addColorStop(1, S.bgc2); ctx.fillStyle = q; ctx.fillRect(0, 0, W, H); }
   const bgc = bgLayer(W, H);
   if (bgc) {
     const z = 1 + S.bgzoom * .06 * bass;
     ctx.drawImage(bgc, W / 2 - W * z / 2, H / 2 - H * z / 2, W * z, H * z);
     if (S.bgdim > 0) { ctx.fillStyle = `rgba(0,0,0,${S.bgdim})`; ctx.fillRect(0, 0, W, H); }
-  } else if (vint && S.vbg && S.bgmode !== "green") {
-    const base = vpal ? vpal.bg : "#0c0c10", rg = ctx.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, Math.hypot(W, H) / 2);
+  } else if (vint && S.vbg && (S.bgmode === "black" || S.bgmode === "custom")) {
+    const base = S.bgmode === "custom" ? S.bgc : vpal ? vpal.bg : "#0c0c10", rg = ctx.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, Math.hypot(W, H) / 2);
     rg.addColorStop(0, base); rg.addColorStop(1, "#000");
     ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H);
   }
-  const zf = 1 + S.zoom * .12 * bass;
-  if (zf !== 1) { ctx.translate(W / 2, y); ctx.scale(zf, zf); ctx.translate(-W / 2, -y); }
-  for (const [fn, under] of post.map(p => Array.isArray(p) ? p : [p, false])) if (under) fn(ctx);
+  const layer = under => { for (const q of post) { const [fn, u] = Array.isArray(q) ? q : [q, false]; if (u === under) { ctx.save(); ctx.globalAlpha = S.alpha; place(ctx); fn(ctx); ctx.restore(); } } };
+  layer(true);
   if (S.glow > 0) {
-    if (filterOK) {
-      ctx.filter = `blur(${(H / 60).toFixed(1)}px)`;
-      ctx.globalAlpha = Math.min(S.glow, 1); ctx.drawImage(oc, 0, 0);
-      if (S.glow > 1) { ctx.globalAlpha = S.glow - 1; ctx.drawImage(oc, 0, 0); }
-      ctx.filter = "none"; ctx.globalAlpha = 1;
-    } else {
-      ctx.shadowBlur = H / 40 * S.glow; ctx.shadowColor = C1; ctx.drawImage(oc, 0, 0); ctx.shadowBlur = 0; ctx.shadowColor = "transparent";
-    }
+    let src = oc;
+    if (S.gcon) { src = scratch("tint", W, H); const x = src.getContext("2d"); x.drawImage(oc, 0, 0); x.globalCompositeOperation = "source-in"; x.fillStyle = S.gc; x.fillRect(0, 0, W, H); x.globalCompositeOperation = "source-over"; }
+    const r = H / 60 * S.gsize;
+    ctx.globalAlpha = Math.min(S.glow, 1) * S.alpha; drawBlur(ctx, src, W, H, r);
+    if (S.glow > 1) { ctx.globalAlpha = (S.glow - 1) * S.alpha; drawBlur(ctx, src, W, H, r); }
   }
+  ctx.globalAlpha = S.alpha;
   ctx.drawImage(oc, 0, 0);
+  place(ctx);
   if (st === "shape" && S.simg && SH && SH.img) {
     const sc = H * S.ssize * pf, [fx, fy, fw, fh] = SH.fit;
     ctx.drawImage(SH.img, W / 2 + fx * sc, y + fy * sc, fw * sc, fh * sc);
   }
-  for (const [fn, under] of post.map(p => Array.isArray(p) ? p : [p, false])) if (!under) fn(ctx);
-  ctx.restore();
+  ctx.restore(); ctx.save(); layer(false); ctx.restore();
 
   // Text
   if (S.ttitle || S.tsub) {
     const fs = H * S.tsize * (S.tpulse ? 1 + .12 * bass : 1), font = FONTS[S.tfont] || FONTS.grotesk;
     const ty = S.tpos === "top" ? H * .1 + fs * .5 : S.tpos === "center" ? H * .5 : H * .9 - (S.tsub ? fs * .75 : 0);
-    ctx.save(); ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = S.tcolor;
+    const up = v => S.tcaps ? v.toUpperCase() : v;
+    ctx.save(); ctx.translate(S.tdx * W, S.tdy * H); ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = S.tcolor;
     if (S.tglow) { ctx.shadowColor = C1; ctx.shadowBlur = fs * .45; }
-    if (S.ttitle) { ctx.font = font.replace("{s}", Math.round(fs)); ctx.fillText(S.ttitle, W / 2, ty, W * .92); }
-    if (S.tsub) { ctx.font = font.replace("{s}", Math.round(fs * .5)); ctx.globalAlpha = .85; ctx.fillText(S.tsub, W / 2, ty + (S.ttitle ? fs * .85 : 0), W * .92); }
+    if (S.ttitle) { ctx.font = font.replace("{s}", Math.round(fs)); ctx.fillText(up(S.ttitle), W / 2, ty, W * .92); }
+    if (S.tsub) { ctx.font = font.replace("{s}", Math.round(fs * .5)); ctx.globalAlpha = .85; ctx.fillText(up(S.tsub), W / 2, ty + (S.ttitle ? fs * .85 : 0), W * .92); }
     ctx.restore();
   }
   // Fortschrittsbalken
   if (S.prog !== "off" && songDur() > 0) {
-    const bh = Math.max(3, H * .007), by = S.prog === "top" ? H * .045 : H * .955 - bh, bx = W * .06, bwid = W * .88, p = Math.min(1, t / songDur());
+    const bh = Math.max(2, H * S.pgh), by = S.prog === "top" ? H * .045 : H * .955 - bh, bx = W * .06, bwid = W * .88, p = Math.min(1, t / songDur());
     ctx.save();
     ctx.fillStyle = "rgba(255,255,255,.18)"; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(bx, by, bwid, bh, bh / 2) : ctx.rect(bx, by, bwid, bh); ctx.fill();
     const pg2 = ctx.createLinearGradient(bx, 0, bx + bwid, 0); pg2.addColorStop(0, C1); pg2.addColorStop(1, C2);
@@ -1274,7 +1538,7 @@ function scheduleEnv() { if (envQueued) return; envQueued = true; requestAnimati
 
 function computeEnv() {
   if (!A || !T) return;
-  const {N, B, fps, db, tilts, centers} = A, K = S.k, e = new Float32Array(N);
+  const {N, fps} = A, K = S.k, e = new Float32Array(N);
   if (K.src === "vol") {
     const hop = SR / fps;
     for (let i = 0; i < N; i++) {
@@ -1283,10 +1547,7 @@ function computeEnv() {
       e[i] = 10 * Math.log10(s / Math.max(1, b - a) + 1e-12);
     }
   } else {
-    const [lo, hi] = {bass: [35, 150], mid: [150, 2000], high: [2000, 16001]}[K.src];
-    let sel = []; for (let b = 0; b < B; b++) if (centers[b] >= lo && centers[b] < hi) sel.push(b);
-    if (!sel.length) sel = [0];
-    for (let i = 0; i < N; i++) { let s = 0; for (const b of sel) s += Math.pow(10, (db[i*B+b] - tilts[b]) / 10); e[i] = 10 * Math.log10(s / sel.length + 1e-12); }
+    e.set(A.kb[K.src]);
   }
   const smp = Float32Array.from(e).sort(), ref = smp[Math.floor(smp.length * .99)];
   const range = 30, top = ref + (50 - K.sens) * .3;
@@ -1600,7 +1861,7 @@ $("#img").addEventListener("change", async e => {
   } catch (err) { shapest("Dieses Bild konnte nicht gelesen werden. Versuch PNG oder JPG."); }
   e.target.value = "";
 });
-$("#smode").addEventListener("change", e => { S.smode = e.target.value; persist(); });
+$("#smode").addEventListener("change", e => { S.smode = e.target.value; persist(); syncVis(); });
 $("#simg").addEventListener("change", e => { S.simg = e.target.checked; persist(); });
 $("#spulse").addEventListener("change", e => { S.spulse = e.target.checked; persist(); });
 // Zeichenfläche
@@ -1626,7 +1887,8 @@ $("#padok").addEventListener("click", () => {
 buildShape();
 
 // ---------------------------------------------------------------- Looks und Hintergrundbild
-const LOOKBASE = {bars:64, glow:1, pon:false, zoom:0, hue:0, spin:0, grain:0, scan:0, vign:0, calm:40, fill:true, lmirror:false, peaks:true, round:1, gap:.3, height:.35, line:4};
+const KEEP = ["size","fps","withAudio","k","bg","ttitle","tsub","style","c1","c2","sens","gamma","release","fmin","fmax","ssize","sdil","smode","simg","spulse","bgmode","bgc","bgc2","bgdim","bgblur","bgzoom"];
+const LOOKBASE = Object.fromEntries(Object.entries(DEF).filter(([k]) => !KEEP.includes(k)));
 const BUILTIN = [
   ["Neon", {style:"bars", c1:"#00e5ff", c2:"#ff2bd6", glow:1.3, pon:true, pcount:80, zoom:.3}],
   ["Sprachmemo", {style:"memo", c1:"#ffffff", c2:"#ffffff", glow:.15, bars:96, gap:.45, height:.3, mview:"scroll", mwin:6, mhead:"#ff3b30", mtime:true, mdim:.35}],
@@ -1636,16 +1898,51 @@ const BUILTIN = [
   ["Minimal", {style:"line", c1:"#ffffff", c2:"#ffffff", glow:.2, fill:false, line:3}],
   ["Aurora", {style:"wave", c1:"#7cffb2", c2:"#b388ff", glow:1.6, hue:20, pon:true, pcount:150, calm:60, line:5}],
   ["Retro-TV", {style:"mirror", c1:"#ffb04a", c2:"#ff5a4e", scan:.7, grain:.4, vign:.7, round:.3}],
+  ["LED-Anlage", {style:"bars", c1:"#19e36b", c2:"#ff2d2d", c3on:true, c3:"#ffd400", gm:"tb", bshape:"led", bars:32, gap:.2, round:.2, height:.6, glow:.8}],
+  ["Lava", {style:"blob", c1:"#ff3b1f", c2:"#ffb300", glow:1.4, gsize:2, radius:.17}],
+  ["Nordlicht", {style:"ribbon", c1:"#2affc3", c2:"#7a5cff", c3on:true, c3:"#22a7ff", cnt:18, glow:1.3, height:.6}],
+  ["Bergkette", {style:"ridge", c1:"#ffffff", c2:"#ffffff", cnt:26, depth:3, line:3, glow:.3, order:"center", smooth:1}],
+  ["Wärmebild", {style:"spectro", c1:"#3b1cff", c2:"#ffe14d", c3on:true, c3:"#ff2e63", gm:"tb", gap:0, bars:64, height:.6, depth:4, glow:.5}],
+  ["Hyperraum", {style:"tunnel", c1:"#00e5ff", c2:"#b02bff", cnt:16, depth:2, pon:true, pdir:"out", pcount:160, pshape:"star", hue:15}],
+  ["Hi-Fi 1975", {style:"vu", c1:"#caa45a", c2:"#d8321f", glow:.3, grain:.25, vign:.4}],
+  ["Plattenteller", {style:"vinyl", c1:"#ff8a00", c2:"#ff2b6a", radius:.27, height:.3, glow:.8}],
 ];
 const NOLOOK = ["size", "fps", "withAudio", "k", "bg", "ttitle", "tsub"];
 const myLooks = () => { try { return JSON.parse(localStorage.getItem("fcpviz-looks") || "{}") || {}; } catch (e) { return {}; } };
 const lookst = t => { $("#lookst").textContent = t || ""; };
+// Rückgängig für Looks, Zufall und Zurücksetzen
+const undoSt = [];
+function snapS() { undoSt.push({s: JSON.stringify(S), bg: BGI}); if (undoSt.length > 30) undoSt.shift(); $("#undo").disabled = false; }
+const refresh = () => { S.bg = bgOf(); persist(); syncUI(); scheduleAnalyze(); };
+const toolst = t => { $("#toolst").textContent = t; };
+$("#undo").addEventListener("click", () => { if (!undoSt.length) return; const u = undoSt.pop(); S = JSON.parse(u.s);
+  if (BGI !== u.bg) { BGI = u.bg; fxCache.bgk = null; try { if (BGI) localStorage.setItem("fcpviz-bgimg-v1", BGI.toDataURL("image/jpeg", .85)); else localStorage.removeItem("fcpviz-bgimg-v1"); } catch (e) {} }
+  $("#undo").disabled = !undoSt.length; refresh(); toolst("Letzter Schritt rückgängig gemacht."); });
+$("#reset").addEventListener("click", () => {
+  snapS(); BGI = null; fxCache.bgk = null; try { localStorage.removeItem("fcpviz-bgimg-v1"); } catch (e) {}
+  const keep = {style: S.style, size: S.size, fps: S.fps, withAudio: S.withAudio, k: S.k};
+  S = {...structuredClone(DEF), ...keep}; refresh(); toolst("Alles auf Standard. Mit „Rückgängig“ kommst du zurück.");
+});
+$("#pure").addEventListener("click", () => {
+  snapS(); Object.assign(S, {bgmode: "black", ttitle: "", tsub: "", pon: false, prog: "off", grain: 0, scan: 0, vign: 0, vbg: false, vgrid: false, vfx: false, mtime: false});
+  BGI = null; fxCache.bgk = null; try { localStorage.removeItem("fcpviz-bgimg-v1"); } catch (e) {}
+  refresh(); toolst("Nur die Wellen auf Schwarz. In Final Cut: Füllmethode „Negativ multiplizieren“.");
+});
+$("#rnd").addEventListener("click", () => {
+  snapS(); const r = Math.random, pick = a => a[Math.floor(r() * a.length)], hsl = (h, l) => hueRot(l > .5 ? "#ff5a5a" : "#ff2b2b", h), h = r() * 360, d = 40 + r() * 140;
+  Object.assign(S, structuredClone(LOOKBASE), {style: pick(STYLES)[0], c1: hsl(h, r()), c2: hsl(h + d, r()), c3: hsl(h + d / 2, r()), c3on: r() < .35,
+    gm: pick(["lr", "lr", "tb", "rad", "rainbow"]), bars: pick([32, 48, 64, 96]), gap: +(.1 + r() * .5).toFixed(2), height: +(.25 + r() * .3).toFixed(2), round: pick([0, .5, 1]), glow: +(.4 + r() * 1.2).toFixed(2), gsize: +(.6 + r() * 2).toFixed(1),
+    bshape: pick(["solid", "solid", "led", "dots", "outline", "tip"]), order: pick(["normal", "normal", "center", "edges"]), cdir: pick(["out", "both", "in"]), smooth: pick([0, 0, 1, 3]), cnt: 8 + Math.floor(r() * 20), line: 2 + Math.floor(r() * 6),
+    vmode: pick(["oszi", "roehre", "film", "eigen"]), pon: r() < .4, pdir: pick(["up", "down", "side", "out"]), pshape: pick(["dot", "star", "square", "ring"]), zoom: pick([0, .3, .6]), hue: pick([0, 0, 15, 40])});
+  refresh(); toolst("Zufalls-Look: " + STYLES.find(x => x[0] === S.style)[1] + ". Nochmal klicken für den nächsten.");
+});
 function applyLook(o, name) {
-  const oldBars = S.bars, oldR = [S.sens, S.gamma, S.release].join();
-  for (const [k, v] of Object.entries(o)) if (!NOLOOK.includes(k) && k in DEF) S[k] = k === "ys" ? {...S.ys, ...v} : v;
-  S.bg = S.bgmode === "green" ? "#00ff00" : S.bgmode === "custom" ? S.bgc : "#000000";
+  snapS();
+  const oldBars = [S.bars, S.fmin, S.fmax].join(), oldR = [S.sens, S.gamma, S.release].join();
+  for (const [k, v] of Object.entries(o)) if (!NOLOOK.includes(k) && k in DEF) S[k] = k === "ys" ? {...S.ys, ...v} : structuredClone(v);
+  S.bg = bgOf();
   persist(); syncUI();
-  if (S.bars !== oldBars) scheduleAnalyze(); else if ([S.sens, S.gamma, S.release].join() !== oldR) scheduleLevels();
+  if ([S.bars, S.fmin, S.fmax].join() !== oldBars) scheduleAnalyze(); else if ([S.sens, S.gamma, S.release].join() !== oldR) scheduleLevels();
   lookst(`Look „${name}“ angewendet.`);
 }
 function fillLookSel() {
@@ -1679,7 +1976,7 @@ async function setBgImage(src, save) {
   const k = Math.min(1, 1920 / Math.max(im.width, im.height)), c = document.createElement("canvas");
   c.width = Math.max(1, Math.round(im.width * k)); c.height = Math.max(1, Math.round(im.height * k));
   c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
-  BGI = c; fxCache.bgk = null;
+  BGI = c; fxCache.bgk = null; syncVis();
   if (save) { try { localStorage.setItem("fcpviz-bgimg-v1", c.toDataURL("image/jpeg", .85)); } catch (e) {} }
   bgst("Hintergrundbild aktiv. Es landet so im exportierten Video, eine Füllmethode in Final Cut brauchst du dann nicht.");
 }
@@ -1689,7 +1986,7 @@ $("#bgimg").addEventListener("change", async e => {
   catch (err) { bgst("Dieses Bild konnte nicht gelesen werden. Versuch PNG oder JPG."); }
   e.target.value = "";
 });
-$("#bgrm").addEventListener("click", () => { BGI = null; fxCache.bgk = null; try { localStorage.removeItem("fcpviz-bgimg-v1"); } catch (e) {} bgst("Kein Hintergrundbild. Die Hintergrundfarbe stellst du beim Export ein."); });
+$("#bgrm").addEventListener("click", () => { BGI = null; fxCache.bgk = null; try { localStorage.removeItem("fcpviz-bgimg-v1"); } catch (e) {} bgst("Kein Hintergrundbild mehr."); syncVis(); });
 try { const d = localStorage.getItem("fcpviz-bgimg-v1"); if (d) setBgImage(d, false).catch(() => {}); } catch (e) {}
 
 // ---------------------------------------------------------------- Start
