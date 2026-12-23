@@ -28,14 +28,16 @@ Der Installer ist nur etwa 400 KB groß, deshalb muss er nicht in Teile aufgetei
 - **Einfach:** Scharf live, Zacken, Striche, Doppelwelle, Balken, Spiegel, Linie, Welle, Scharf laufend, Stimme, Mini-Balken, Punktreihe, Pegel, Punkt, Ring, Saite, Fläche, Stufen
 - **70er:** Streifen, Regenbogen, Sonne, Hügel, Blume, Tapete, Boxen, Fernseher, Kofferradio, Lavalampe, Discokugel
 - **Vintage:** Oszilloskop (auch Röhrenmonitor und alter Film), VU-Meter, Schallplatte, Tonband, Radio, Röhrenauge, Lissajous, Papier, Lichtton
-- **Kassetten:** realistisch und gebraucht: Dachboden, Abgerockt, Kreppband, Flohmarkt, Sonnengelb (mit Dreck, Kratzern, Staub und abgerissenen Etiketten); sauber: Klassisch, 70er Streifen, Mixtape, Chrom, Transparent, Mikro, Umriss, Bandwelle, Schlicht. Dazu wahlweise eine einfache oder scharfe Welle, eine Linie oder Balken, über, auf oder unter der Kassette, mit eigener Beschriftung, Gehäusefarbe und Abnutzung
+- **Kassetten:** realistisch und gebraucht: Dachboden, Abgerockt, Kreppband, Flohmarkt, Sonnengelb (mit Dreck, Kratzern, Staub und abgerissenen Etiketten); sauber: Klassisch, 70er Streifen, Mixtape, Chrom, Transparent, Mikro, Umriss, Bandwelle, Schlicht. Dazu wahlweise eine einfache oder scharfe Welle, eine Linie oder Balken, über, auf oder unter der Kassette, mit eigener Gehäusefarbe und Abnutzung
 - **Besonders:** Kreis, Form (um ein eigenes PNG, Logo oder eine gezeichnete Form), Memo, Blob, Bänder, Gebirge, Verlauf, Raster, Tunnel
+
+**Beschriftung:** Alle Kassetten sowie Schallplatte, Tonband, Radio, VU-Meter, Röhrenauge, Papier, Lichtton, Boxen, Fernseher, Kofferradio, Lavalampe und Discokugel tragen eigenen Text. Schrift und Farbe passen von selbst zum Gegenstand, lassen sich aber ändern, ebenso Größe, Lage und Drehung.
 
 **Farben:** Standard ist ein 70er-Look mit Senfgelb, Orange und Rostrot auf Braun, ohne Leuchten. Unter „Oberfläche“ gibt es Matt, Siebdruck, Kreide, Stempel und Zeitungsraster. Für Schwarz als Hintergrund (Final Cut) auf „Nur die Wellen, alles andere aus“ klicken.
 
 **Export** (Knopf oben rechts): MP4 (H.264 oder H.265), WebM (VP9), PNG-Folge als ZIP oder Einzelbild, beide auf Wunsch mit transparentem Hintergrund. Dazu Größe bis 4K oder eigene Maße, 23,976 bis 60 Bilder pro Sekunde, Qualität oder eigene Datenrate, Ausschnitt, Ein- und Ausblenden, Tonqualität und Dateiname. H.265 kann nicht jeder Browser.
 
-Die Beispielaufnahme ist eine Computerstimme (Piper, Stimme „Thorsten“, CC0). Die Überschriften-Schrift ist Caprasimo (SIL Open Font License).
+Die Beispielaufnahme ist eine Computerstimme (Piper, Stimme „Thorsten“, CC0). Die Überschriften-Schrift ist Caprasimo (SIL Open Font License). Für Beschriftungen sind außerdem Caveat, Bebas Neue und Righteous (SIL Open Font License) sowie Permanent Marker, Special Elite und Yellowtail (Apache License 2.0) eingebettet, jeweils auf lateinische Zeichen gekürzt.
 
 **Anpassen:**
 
